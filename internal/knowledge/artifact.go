@@ -24,14 +24,22 @@ import (
 )
 
 const (
-	Schema        = 2
-	Directory     = "knowledge"
-	ManifestFile  = "manifest.json"
-	PagesFile     = "pages.json"
-	ChunksFile    = "chunks.json"
-	IndexFile     = "index.json"
-	maxChunkWords = 500
-	chunkOverlap  = 40
+	// Schema 3 bundles store index postings as chunk positions. Schema 1
+	// (plain files) and 2 (gzip files) store chunk IDs and remain readable.
+	Schema = 3
+	// legacyCompressedSchema marks schema 1-style bundles with gzip files.
+	legacyCompressedSchema = 2
+	// Index schema 1 postings name chunk IDs; schema 2 postings name the
+	// chunk's position in chunks.json.
+	legacyIndexSchema  = 1
+	compactIndexSchema = 2
+	Directory          = "knowledge"
+	ManifestFile       = "manifest.json"
+	PagesFile          = "pages.json"
+	ChunksFile         = "chunks.json"
+	IndexFile          = "index.json"
+	maxChunkWords      = 500
+	chunkOverlap       = 40
 )
 
 type Manifest struct {
@@ -109,6 +117,28 @@ type Posting struct {
 	Tags    int    `json:"tags,omitempty"`
 }
 
+// compactIndex is the schema 3 serialized index. A 24-character random chunk
+// ID per posting dominated the old index and barely compresses; a position in
+// chunks.json makes the index several times smaller.
+type compactIndex struct {
+	Schema int           `json:"schema"`
+	Terms  []compactTerm `json:"terms"`
+}
+
+type compactTerm struct {
+	Term     string           `json:"term"`
+	Postings []compactPosting `json:"postings"`
+}
+
+type compactPosting struct {
+	Chunk int `json:"chunk"`
+	Text  int `json:"text,omitempty"`
+	Page  int `json:"page,omitempty"`
+	Title int `json:"title,omitempty"`
+	Route int `json:"route,omitempty"`
+	Tags  int `json:"tags,omitempty"`
+}
+
 // Generate writes the complete portable knowledge bundle beneath output.
 func Generate(output string, cfg config.Config, pagesByLanguage map[string][]*content.Page) error {
 	return generate(output, cfg, pagesByLanguage, 20<<20)
@@ -140,7 +170,7 @@ func generate(output string, cfg config.Config, pagesByLanguage map[string][]*co
 			chunks = append(chunks, pageChunks...)
 		}
 	}
-	index := makeIndex(chunks)
+	index := makeCompactIndex(chunks)
 	pagesData, err := marshalArtifact(pages)
 	if err != nil {
 		return err
@@ -164,12 +194,12 @@ func generate(output string, cfg config.Config, pagesByLanguage map[string][]*co
 	for i := range pages {
 		summaries[i] = pages[i].PageSummary
 	}
-	files, artifacts, schema, err := encodeArtifacts(pagesData, chunksData, indexData, compressionThreshold)
+	files, artifacts, _, err := encodeArtifacts(pagesData, chunksData, indexData, compressionThreshold)
 	if err != nil {
 		return err
 	}
 	manifest := Manifest{
-		Schema: schema, Title: cfg.Site.Title, Description: cfg.Site.Description,
+		Schema: Schema, Title: cfg.Site.Title, Description: cfg.Site.Description,
 		BaseURL: strings.TrimRight(cfg.Site.BaseURL, "/"), DefaultLanguage: cfg.Site.DefaultLanguage,
 		Languages: append([]string(nil), cfg.Site.Languages...), CurrentVersion: version,
 		Digest: hex.EncodeToString(digestHash.Sum(nil)), Pages: summaries,
@@ -394,25 +424,34 @@ func splitWords(text string, maximum, overlap int) []string {
 	return result
 }
 
+// makeIndex builds the in-memory index, whose postings name chunk IDs.
 func makeIndex(chunks []Chunk) Index {
-	terms := make(map[string][]Posting)
-	for _, chunk := range chunks {
-		counts := make(map[string]*Posting)
-		add := func(value string, field func(*Posting)) {
+	// Positions come from chunks itself, so expansion cannot fail.
+	index, _ := expandIndex(makeCompactIndex(chunks), chunks)
+	return index
+}
+
+// makeCompactIndex builds the serialized index, whose postings name chunk
+// positions. Postings are in chunk order and terms in byte order.
+func makeCompactIndex(chunks []Chunk) compactIndex {
+	terms := make(map[string][]compactPosting)
+	for position, chunk := range chunks {
+		counts := make(map[string]*compactPosting)
+		add := func(value string, field func(*compactPosting)) {
 			for _, token := range tokens(value) {
 				posting := counts[token]
 				if posting == nil {
-					posting = &Posting{ChunkID: chunk.ID}
+					posting = &compactPosting{Chunk: position}
 					counts[token] = posting
 				}
 				field(posting)
 			}
 		}
-		add(chunk.Text, func(posting *Posting) { posting.Text++ })
-		add(chunk.PageTitle, func(posting *Posting) { posting.Page++ })
-		add(chunk.Title+" "+strings.Join(chunk.HeadingPath, " "), func(posting *Posting) { posting.Title++ })
-		add(strings.NewReplacer("-", " ", "/", " ").Replace(chunk.Route), func(posting *Posting) { posting.Route++ })
-		add(strings.Join(chunk.Tags, " "), func(posting *Posting) { posting.Tags++ })
+		add(chunk.Text, func(posting *compactPosting) { posting.Text++ })
+		add(chunk.PageTitle, func(posting *compactPosting) { posting.Page++ })
+		add(chunk.Title+" "+strings.Join(chunk.HeadingPath, " "), func(posting *compactPosting) { posting.Title++ })
+		add(strings.NewReplacer("-", " ", "/", " ").Replace(chunk.Route), func(posting *compactPosting) { posting.Route++ })
+		add(strings.Join(chunk.Tags, " "), func(posting *compactPosting) { posting.Tags++ })
 		keys := make([]string, 0, len(counts))
 		for term := range counts {
 			keys = append(keys, term)
@@ -427,11 +466,34 @@ func makeIndex(chunks []Chunk) Index {
 		keys = append(keys, term)
 	}
 	sort.Strings(keys)
-	index := Index{Schema: 1, Terms: make([]IndexTerm, 0, len(keys))}
+	index := compactIndex{Schema: compactIndexSchema, Terms: make([]compactTerm, 0, len(keys))}
 	for _, term := range keys {
-		index.Terms = append(index.Terms, IndexTerm{Term: term, Postings: terms[term]})
+		index.Terms = append(index.Terms, compactTerm{Term: term, Postings: terms[term]})
 	}
 	return index
+}
+
+func (p compactPosting) expand(chunkID string) Posting {
+	return Posting{ChunkID: chunkID, Text: p.Text, Page: p.Page, Title: p.Title, Route: p.Route, Tags: p.Tags}
+}
+
+// expandIndex resolves schema 3 chunk positions to the in-memory index.
+func expandIndex(compact compactIndex, chunks []Chunk) (Index, error) {
+	if compact.Schema != compactIndexSchema {
+		return Index{}, fmt.Errorf("knowledge index schema %d is not supported", compact.Schema)
+	}
+	index := Index{Schema: legacyIndexSchema, Terms: make([]IndexTerm, len(compact.Terms))}
+	for i, term := range compact.Terms {
+		postings := make([]Posting, len(term.Postings))
+		for j, posting := range term.Postings {
+			if posting.Chunk < 0 || posting.Chunk >= len(chunks) {
+				return Index{}, fmt.Errorf("knowledge index term %q names chunk %d of %d", term.Term, posting.Chunk, len(chunks))
+			}
+			postings[j] = posting.expand(chunks[posting.Chunk].ID)
+		}
+		index.Terms[i] = IndexTerm{Term: term.Term, Postings: postings}
+	}
+	return index, nil
 }
 
 func tokens(value string) []string {
@@ -587,24 +649,35 @@ func loadSiteBudget(site *projectfs.FS, budget *loadBudget) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := json.Unmarshal(pageData, &pages); err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(chunkData, &chunks); err != nil {
-		return nil, err
-	}
-	if err := json.Unmarshal(indexData, &index); err != nil {
-		return nil, err
-	}
-	if index.Schema != 1 {
-		return nil, fmt.Errorf("knowledge index schema %d is not supported", index.Schema)
-	}
+	// Verify the bundle before decoding it, so tampering reports as tampering.
 	digestHash := sha256.New()
 	_, _ = digestHash.Write(pageData)
 	_, _ = digestHash.Write(chunkData)
 	_, _ = digestHash.Write(indexData)
 	if digest := hex.EncodeToString(digestHash.Sum(nil)); digest != manifest.Digest {
 		return nil, errors.New("knowledge artifact digest does not match manifest")
+	}
+	if err := json.Unmarshal(pageData, &pages); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(chunkData, &chunks); err != nil {
+		return nil, err
+	}
+	if manifest.Schema == Schema {
+		var compact compactIndex
+		if err := json.Unmarshal(indexData, &compact); err != nil {
+			return nil, err
+		}
+		if index, err = expandIndex(compact, chunks); err != nil {
+			return nil, err
+		}
+	} else {
+		if err := json.Unmarshal(indexData, &index); err != nil {
+			return nil, err
+		}
+		if index.Schema != legacyIndexSchema {
+			return nil, fmt.Errorf("knowledge index schema %d is not supported", index.Schema)
+		}
 	}
 	return checkedStore(manifest, pages, chunks, index)
 }
@@ -618,7 +691,7 @@ func readLoadManifest(files *projectfs.FS, budget *loadBudget, bundle *int64) (M
 	if err := json.Unmarshal(manifestData, &manifest); err != nil {
 		return Manifest{}, err
 	}
-	if manifest.Schema != 1 && manifest.Schema != Schema {
+	if manifest.Schema != 1 && manifest.Schema != legacyCompressedSchema && manifest.Schema != Schema {
 		return Manifest{}, fmt.Errorf("knowledge schema %d is not supported", manifest.Schema)
 	}
 	for _, name := range []string{manifest.Artifacts.Pages, manifest.Artifacts.Chunks, manifest.Artifacts.Index} {

@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 3,
   "title": "MPD Fixture Viewer",
   "description": "MPress Document conformance fixtures rendered with the current MPress theme.",
   "defaultLanguage": "en",
@@ -7,7 +7,7 @@
     "en"
   ],
   "currentVersion": "current",
-  "digest": "3f0387ba57cf43b85a57515a20af6a36389e7d80fba234a6ff6fb871376959a9",
+  "digest": "22bc123b2553809a3df6908dca0611085bab45ef35b3d6d600ebbbfffbbe1457",
   "pages": [
     {
       "id": "e52b18549e3809ae37f486f5",
