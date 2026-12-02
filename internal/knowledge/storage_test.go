@@ -39,7 +39,7 @@ func TestCompressedKnowledgeRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if original.Manifest.Schema != 1 || restored.Manifest.Schema != Schema {
+	if original.Manifest.Schema != Schema || restored.Manifest.Schema != Schema {
 		t.Fatal("wrong compatibility schema")
 	}
 	if original.Manifest.Digest != restored.Manifest.Digest || !reflect.DeepEqual(original.Pages, restored.Pages) || !reflect.DeepEqual(original.Chunks, restored.Chunks) {
@@ -86,7 +86,7 @@ func TestKnowledgeCompressionThreshold(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if artifacts.Pages != PagesFile || artifacts.Chunks != ChunksFile || artifacts.Index != IndexFile+".gz" || schema != Schema {
+	if artifacts.Pages != PagesFile || artifacts.Chunks != ChunksFile || artifacts.Index != IndexFile+".gz" || schema != legacyCompressedSchema {
 		t.Fatalf("unexpected artifacts: %+v", artifacts)
 	}
 	output := t.TempDir()

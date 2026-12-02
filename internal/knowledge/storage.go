@@ -13,8 +13,9 @@ import (
 	"github.com/leaanthony/mpress/internal/projectfs"
 )
 
-// Large artifacts use deterministic gzip files. The manifest retains the same
-// logical JSON layout and digest, but schema 2 tells older clients to upgrade.
+// Large artifacts use deterministic gzip files. The returned schema is the
+// legacy (chunk ID index) schema for these files: 1 when plain, 2 when any file
+// is compressed. Current bundles always use Schema.
 func encodeArtifacts(pages, chunks, index []byte, threshold int) (map[string][]byte, Artifacts, int, error) {
 	files := make(map[string][]byte)
 	artifacts := Artifacts{Pages: PagesFile, Chunks: ChunksFile, Index: IndexFile}
@@ -37,7 +38,7 @@ func encodeArtifacts(pages, chunks, index []byte, threshold int) (map[string][]b
 			}
 			data = buffer.Bytes()
 			*item.name += ".gz"
-			schema = Schema
+			schema = legacyCompressedSchema
 		}
 		files[*item.name] = data
 	}

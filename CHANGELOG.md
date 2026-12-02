@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.0.34 — 2026-12-02
+
+### Changed
+
+- The knowledge index names each section by its position in `chunks.json` instead of repeating its 24-character ID in every posting. Those IDs barely compress, so the index is about four times smaller: for a 2,110-page, ten-language site it drops from 26.3 MB to 6.9 MB compressed, back under the 25 MiB per-file limit of static hosts such as Cloudflare Pages. Bundles built this way use knowledge schema 3, which earlier mpress versions refuse to load; schema 1 and 2 bundles, including captured versions, still load. Loading also verifies the bundle digest before decoding any artifact, and rejects a posting that names a section outside `chunks.json`.
+
 ## v1.0.33 — 2026-11-26
 
 ### Fixed
