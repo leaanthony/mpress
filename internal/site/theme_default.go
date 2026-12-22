@@ -938,7 +938,8 @@ html:not(.js) .mpress-testimonials-nav { display: none; }
    carousel is as tall as its tallest slide and its controls stay put as slides change. */
 html.js .mpress-carousel-viewport { display: grid; }
 html.js .mpress-carousel-slide { grid-area: 1 / 1; }
-.mpress-carousel-slide[hidden] { display: block; visibility: hidden; }
+.mpress-carousel-slide[hidden] { display: none; }
+html.js .mpress-carousel-slide[hidden] { display: block; visibility: hidden; }
 html:not(.js) .mpress-carousel-slide[hidden] { display: block; }
 html:not(.js) .mpress-carousel-controls { display: none; }
 .mpress-carousel-slide > :first-child { margin-top: 0; }

@@ -12,15 +12,20 @@ func TestCarouselKeepsItsHeightAcrossSlides(t *testing.T) {
 	for _, want := range []string{
 		"html.js .mpress-carousel-viewport { display: grid; }",
 		"html.js .mpress-carousel-slide { grid-area: 1 / 1; }",
-		".mpress-carousel-slide[hidden] { display: block; visibility: hidden; }",
+		"html.js .mpress-carousel-slide[hidden] { display: block; visibility: hidden; }",
+		// Without scripts every slide shows, one after another.
+		"html:not(.js) .mpress-carousel-slide[hidden] { display: block; }",
 	} {
 		if !strings.Contains(defaultThemeCSS, want) {
 			t.Errorf("default theme is missing %q", want)
 		}
 	}
+	// Only a scripted page may hide a slide by visibility; a rule that applies without
+	// scripts would leave the fallback's slides blank.
 	for _, line := range strings.Split(defaultThemeCSS, "\n") {
-		if strings.Contains(line, "mpress-carousel-slide[hidden]") && strings.Contains(line, "display: none") {
-			t.Errorf("a hidden slide must keep its space: %s", strings.TrimSpace(line))
+		if strings.Contains(line, "mpress-carousel-slide[hidden]") && strings.Contains(line, "visibility: hidden") &&
+			!strings.HasPrefix(strings.TrimSpace(line), "html.js ") {
+			t.Errorf("visibility must only hide slides when scripts run: %s", strings.TrimSpace(line))
 		}
 	}
 }
