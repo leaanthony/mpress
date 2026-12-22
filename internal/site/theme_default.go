@@ -934,7 +934,12 @@ html:not(.js) .mpress-testimonials-nav { display: none; }
 .mpress-carousel { margin: 1.6rem 0; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .mpress-carousel-viewport { min-height: 13rem; }
 .mpress-carousel-slide { min-height: inherit; padding: clamp(1.25rem, 3vw, 2rem); }
+/* With scripts, slides share one grid cell and the hidden ones keep their space, so the
+   carousel is as tall as its tallest slide and its controls stay put as slides change. */
+html.js .mpress-carousel-viewport { display: grid; }
+html.js .mpress-carousel-slide { grid-area: 1 / 1; }
 .mpress-carousel-slide[hidden] { display: none; }
+html.js .mpress-carousel-slide[hidden] { display: block; visibility: hidden; }
 html:not(.js) .mpress-carousel-slide[hidden] { display: block; }
 html:not(.js) .mpress-carousel-controls { display: none; }
 .mpress-carousel-slide > :first-child { margin-top: 0; }
@@ -1259,7 +1264,7 @@ html[data-theme="dark"] .hero-logo-dark { display: block; }
 .mp-home-accessibility-carousel .mpress-carousel { display: flex; width: 100%; margin: 0; flex-direction: column; }
 .mp-home-accessibility-carousel .mpress-carousel-viewport { flex: 1; min-height: 0; }
 .mp-home-accessibility-carousel .mpress-carousel-slide { display: flex; min-height: 100%; padding: clamp(1.5rem, 4vw, 2.6rem); flex-direction: column; justify-content: center; }
-.mp-home-accessibility-carousel .mpress-carousel-slide[hidden] { display: none; }
+.mp-home-accessibility-carousel .mpress-carousel-slide[hidden] { display: flex; }
 .mp-home-accessibility-carousel .mpress-carousel-slide h2 { margin: 0 0 .8rem; font-size: clamp(1.55rem, 3vw, 2.2rem); letter-spacing: -.035em; }
 .mp-home-accessibility-carousel .mpress-carousel-slide p, .mp-home-accessibility-carousel .mpress-carousel-slide li { color: var(--muted); font-size: .82rem; }
 .mp-home-accessibility-carousel .mpress-carousel-slide ul { margin-bottom: 0; padding-left: 1.2rem; }
