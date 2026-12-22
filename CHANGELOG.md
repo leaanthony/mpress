@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.0.35 — 2026-12-22
+
+### Fixed
+
+- A carousel keeps one height as its slides change. Hidden slides used to take no space, so a carousel of pictures with different shapes grew and shrank with each slide: its arrows moved out from under the pointer, and the page below jumped. Slides now share one place and the hidden ones keep their space, so a carousel is as tall as its tallest slide. Without scripts, every slide still shows, one after another.
+
 ## v1.0.34 — 2026-12-02
 
 ### Changed
