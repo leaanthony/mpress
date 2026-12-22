@@ -8,6 +8,10 @@
 
 - A carousel keeps one height as its slides change. Hidden slides used to take no space, so a carousel of pictures with different shapes grew and shrank with each slide: its arrows moved out from under the pointer, and the page below jumped. Slides now share one place and the hidden ones keep their space, so a carousel is as tall as its tallest slide. Without scripts, every slide still shows, one after another.
 
+### Security
+
+- Builds use Go 1.26.12 and `golang.org/x/net` v0.64.0, which fix GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052 in `net/http`, `mime/multipart` and `x/net`.
+
 ## v1.0.34 — 2026-12-02
 
 ### Changed
