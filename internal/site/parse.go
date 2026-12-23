@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/kungfusheep/glint"
+	"github.com/leaanthony/mpress/internal/buildcpu"
 	"github.com/leaanthony/mpress/internal/config"
 	"github.com/leaanthony/mpress/internal/content"
 	"github.com/leaanthony/mpress/internal/mpd"
@@ -38,7 +39,7 @@ import (
 // v32 refreshes testimonials so unenhanced quotes remain accessible.
 const parseCacheVersion = "mpress-parse-v32"
 
-const maxParseWorkers = 8
+const maxParseWorkers = 16
 
 type parseJob struct {
 	index      int
@@ -50,6 +51,7 @@ type parseJob struct {
 }
 
 type parseResult struct {
+	cacheKey  string
 	job       parseJob
 	page      *content.Page
 	diags     []content.Diagnostic
@@ -211,18 +213,33 @@ func parseDiscoveredPages(projectDir, contentDir string, cfg config.Config, disc
 	}
 	cache := newParseCacheWithFS(projectDir, opts.files)
 	results := make([]parseResult, len(jobs))
-	workerCount := runtime.GOMAXPROCS(0)
-	if workerCount < 1 {
-		workerCount = 1
-	}
-	if workerCount > maxParseWorkers {
-		workerCount = maxParseWorkers
-	}
-	if workerCount > len(jobs) {
-		workerCount = len(jobs)
-	}
+	workerCount := min(buildcpu.Limit(), maxParseWorkers, len(jobs))
 	if workerCount == 0 {
 		return results
+	}
+	wantQuickEdit := cfg.Contribution.Enabled && opts.Development
+	if workerCount == 1 {
+		renderer := content.NewRenderer()
+		for _, job := range jobs {
+			results[job.index] = parseOne(opts.files, renderer, cache, cache.saveWithQuickEdit, job, wantQuickEdit)
+		}
+		return results
+	}
+	// Interleave translations. Pages with expensive diagrams tend to be
+	// clustered in the same chapters in each language. Keep diagnostic order
+	// independent of the work queue by writing through the original job index.
+	if len(cfg.Site.Languages) > 1 {
+		order := make([]parseJob, 0, len(jobs))
+		for i := 0; len(order) < len(jobs); i++ {
+			start := 0
+			for _, lang := range cfg.Site.Languages {
+				if i < len(discovered[lang]) {
+					order = append(order, jobs[start+i])
+				}
+				start += len(discovered[lang])
+			}
+		}
+		jobs = order
 	}
 	// Writing a parse-cache entry is disk I/O that would otherwise stall a parse
 	// worker between two CPU-bound parses. Draining the saves through a separate
@@ -237,7 +254,7 @@ func parseDiscoveredPages(projectDir, contentDir string, cfg config.Config, disc
 	)
 	if cache != nil {
 		saveQueue = make(chan saveTask, len(jobs))
-		saverCount := workerCount
+		saverCount := min(workerCount, 4)
 		savers.Add(saverCount)
 		for i := 0; i < saverCount; i++ {
 			go func() {
@@ -260,16 +277,14 @@ func parseDiscoveredPages(projectDir, contentDir string, cfg config.Config, disc
 			defer workers.Done()
 			renderer := content.NewRenderer()
 			for job := range queue {
-				results[job.index] = parseOne(opts.files, renderer, cache, saveFn, job, cfg.Contribution.Enabled && opts.Development)
+				results[job.index] = parseOne(opts.files, renderer, cache, saveFn, job, wantQuickEdit)
 			}
 		}()
 	}
-	go func() {
-		for _, job := range jobs {
-			queue <- job
-		}
-		close(queue)
-	}()
+	for _, job := range jobs {
+		queue <- job
+	}
+	close(queue)
 	workers.Wait()
 	if saveQueue != nil {
 		close(saveQueue)
@@ -308,6 +323,7 @@ func parseOne(files *projectfs.FS, renderer *content.Renderer, cache *parseCache
 	key := ""
 	if cache != nil {
 		key = cache.key(job, source)
+		result.cacheKey = key
 		if entry, ok := cache.loadEntry(key); ok {
 			entry.Page.LastModified = modified
 			result.page, result.diags, result.quickEdit = entry.Page, entry.Diagnostics, entry.QuickEdit

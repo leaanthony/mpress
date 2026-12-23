@@ -1,11 +1,11 @@
 package site
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/leaanthony/mpress/internal/media"
 	"io"
 	"io/fs"
 	"net/url"
@@ -19,6 +19,7 @@ import (
 	"github.com/leaanthony/mpress/internal/config"
 	"github.com/leaanthony/mpress/internal/content"
 	"github.com/leaanthony/mpress/internal/knowledge"
+	"github.com/leaanthony/mpress/internal/media"
 	"github.com/leaanthony/mpress/internal/navigation"
 	"github.com/leaanthony/mpress/internal/projectfs"
 	"github.com/leaanthony/mpress/internal/quickedit"
@@ -140,6 +141,12 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 	routesByLang := map[string]map[string]*content.Page{}
 	quickEdits := make(map[*content.Page]*quickedit.Document)
 	unsafeRoutes := false
+	// Only published pages contribute, so draft and scheduled-page changes
+	// invalidate the bundle even when the source files themselves are unchanged.
+	// The fixed-width parse keys cover build, parser, language, path and bytes.
+	knowledgeKey := sha256.New()
+	io.WriteString(knowledgeKey, result.ConfigRevision)
+	cacheKnowledge := cfg.Knowledge.Enabled && len(opts.SourceOverrides) == 0
 	for _, lang := range cfg.Site.Languages {
 		routesByLang[lang] = map[string]*content.Page{}
 	}
@@ -182,6 +189,12 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		}
 		routesByLang[lang][page.URLPath] = page
 		pagesByLang[lang] = append(pagesByLang[lang], page)
+		if parsed.cacheKey == "" {
+			cacheKnowledge = false
+		}
+		if cacheKnowledge {
+			io.WriteString(knowledgeKey, parsed.cacheKey)
+		}
 		if parsed.quickEdit != nil {
 			quickEdits[page] = parsed.quickEdit
 		}
@@ -256,6 +269,17 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 	}
 	cssVersion := fmt.Sprintf("%x", sha256.Sum256([]byte(cssAsset)))[:12]
 	jsVersion := fmt.Sprintf("%x", sha256.Sum256([]byte(jsAsset)))[:12]
+	// Without purging, the final asset bytes are known before rendering.
+	// Apply the same substitutions in worker buffers, including references
+	// embedded in author HTML, without a second read and write of every page.
+	var earlyVersions assetVersions
+	if opts.MinifyAssets && !opts.PurgeUnusedCSS {
+		cssAsset, jsAsset, err = minifyAssets(cssAsset, jsAsset)
+		if err != nil {
+			return result, err
+		}
+		earlyVersions = newAssetVersions(cssVersion, jsVersion, cssAsset, jsAsset)
+	}
 	if err := os.WriteFile(filepath.Join(outputDir, "assets", "mpress.css"), []byte(cssAsset), 0o644); err != nil {
 		return result, err
 	}
@@ -269,24 +293,26 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		opts.LinkCollector.AddFile("assets/mpress.js")
 	}
 	if err := copyTree(files, cfg.StaticPath(projectDir), outputDir, func(relative, target string) error {
-		if opts.LinkCollector == nil && !opts.PurgeUnusedCSS {
-			return nil
+		htmlFile := filepath.Ext(target) == ".html"
+		if !htmlFile && opts.LinkCollector != nil {
+			opts.LinkCollector.AddFile(relative)
 		}
-		if filepath.Ext(target) != ".html" {
-			if opts.LinkCollector != nil {
-				opts.LinkCollector.AddFile(relative)
-			}
+		indexHTML := htmlFile && (opts.LinkCollector != nil || opts.PurgeUnusedCSS)
+		if !indexHTML && (len(earlyVersions) == 0 || !strings.EqualFold(filepath.Ext(target), ".html")) {
 			return nil
 		}
 		data, err := os.ReadFile(target)
 		if err != nil {
 			return err
 		}
-		if opts.PurgeUnusedCSS {
+		if htmlFile && opts.PurgeUnusedCSS {
 			addHTMLTokens(usedCSSTokens, bytesToString(data))
 		}
-		if opts.LinkCollector != nil {
+		if htmlFile && opts.LinkCollector != nil {
 			opts.LinkCollector.AddHTML(relative, data)
+		}
+		if earlyVersions.apply(data) {
+			return os.WriteFile(target, data, 0644)
 		}
 		return nil
 	}); err != nil {
@@ -332,6 +358,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		renderLabel = "Render pages, search, and link index"
 	}
 	startTiming("render", renderLabel)
+	withoutVideo := make(map[string]bool)
 	for _, lang := range cfg.Site.Languages {
 		pages := pagesByLang[lang]
 		blogs, blogArticles := blogArchives(pages, cfg.Blog)
@@ -377,7 +404,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 			if opts.Development && cfg.Contribution.Enabled && quickEdit == nil && !strings.EqualFold(filepath.Ext(page.SourcePath), ".mpd") {
 				return "", templateData{}, fmt.Errorf("quick-edit metadata missing for %s", page.SourcePath)
 			}
-			data := templateData{Config: cfg, Page: page, Nav: nav, CompiledNav: compiledNav, Root: root, LangLinks: links, VersionLinks: versions, Prev: prev, Next: next, SearchURL: searchURL, CSSVersion: cssVersion, JSVersion: jsVersion, Blog: blogs[page], BlogArticle: blogArticles[page], QuickEdit: quickEdit,
+			data := templateData{assetVersions: earlyVersions, Config: cfg, Page: page, Nav: nav, CompiledNav: compiledNav, Root: root, LangLinks: links, VersionLinks: versions, Prev: prev, Next: next, SearchURL: searchURL, CSSVersion: cssVersion, JSVersion: jsVersion, Blog: blogs[page], BlogArticle: blogArticles[page], QuickEdit: quickEdit,
 				CanonicalURL: sitePageURL(cfg, lang, page.URLPath), Alternates: alternateLinks(cfg, page.URLPath, routesByLang), CurrentRoutes: routesByLang[lang]}
 			localizedPage := *page
 			localizedHTML, localizeErr := localizePageLinks(cfg, page, defaultRoutes, routesByLang[lang])
@@ -398,8 +425,11 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		}
 		// Link parsing runs alongside each render worker. Commit the completed
 		// indexes in input order so a collector still has deterministic output.
-		if opts.LinkCollector != nil {
-			for _, page := range rendered {
+		for _, page := range rendered {
+			if !page.mayHaveVideo {
+				withoutVideo[page.pageOut] = true
+			}
+			if opts.LinkCollector != nil {
 				opts.LinkCollector.AddParsedHTML(page.pageOut, page.linkIndex)
 			}
 		}
@@ -433,6 +463,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		if renderErr != nil {
 			return result, renderErr
 		}
+		earlyVersions.apply(rendered)
 		if err := os.WriteFile(notFoundPath, rendered, 0o644); err != nil {
 			return result, err
 		}
@@ -447,22 +478,13 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 	}
 	if opts.MinifyAssets || opts.PurgeUnusedCSS {
 		startTiming("optimize", "Optimize CSS and JavaScript")
-		cssAsset = themeCSS
-		jsAsset = readerLocaleJS + defaultThemeJS
-		if cfg.Accessibility.Enabled {
-			jsAsset += accessibilityJS
-		}
 		if opts.PurgeUnusedCSS {
 			// Preserve cascade order: theme, author overrides, accessibility.
 			used := usedCSSTokensFor(usedCSSTokens, jsAsset)
 			cssAsset = purgeCSSBlock(builtinCSS, used) + customCSS + purgeCSSBlock(accessibilityBlock, used)
 		}
-		if opts.MinifyAssets {
-			cssAsset, err = minifyStylesheet(cssAsset)
-			if err != nil {
-				return result, fmt.Errorf("generated stylesheet: %w", err)
-			}
-			jsAsset, err = minifyScript(jsAsset)
+		if opts.MinifyAssets && opts.PurgeUnusedCSS {
+			cssAsset, jsAsset, err = minifyAssets(cssAsset, jsAsset)
 			if err != nil {
 				return result, err
 			}
@@ -474,10 +496,10 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 			return result, err
 		}
 	}
-	finalCSSVersion := fmt.Sprintf("%x", sha256.Sum256([]byte(cssAsset)))[:12]
-	finalJSVersion := fmt.Sprintf("%x", sha256.Sum256([]byte(jsAsset)))[:12]
-	if err := rewriteAssetVersions(outputDir, cssVersion, finalCSSVersion, jsVersion, finalJSVersion); err != nil {
-		return result, err
+	if opts.PurgeUnusedCSS {
+		if err := newAssetVersions(cssVersion, jsVersion, cssAsset, jsAsset).rewriteTree(outputDir); err != nil {
+			return result, err
+		}
 	}
 	startTiming("finalize", "Finalize static site")
 	if err := writeSitemap(outputDir, cfg, pagesByLang); err != nil {
@@ -505,7 +527,12 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		opts.LinkCollector.AddFile("mpress-manifest.json")
 	}
 	if cfg.Knowledge.Enabled {
-		if err := knowledge.Generate(outputDir, cfg, pagesByLang); err != nil {
+		if cacheKnowledge {
+			err = knowledge.GenerateCached(outputDir, cfg, pagesByLang, files, fmt.Sprintf("%x", knowledgeKey.Sum(nil)))
+		} else {
+			err = knowledge.Generate(outputDir, cfg, pagesByLang)
+		}
+		if err != nil {
 			return result, err
 		}
 	}
@@ -523,7 +550,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 	if opts.Strict && hasErrors(result.Diagnostics) {
 		return result, fmt.Errorf("strict build failed with %d error(s)", countSeverity(result.Diagnostics, "error"))
 	}
-	if findings, err := media.AuditTree(outputDir); err == nil {
+	if findings, err := media.AuditTreeExcept(outputDir, withoutVideo); err == nil {
 		added, remaining := media.Remediate(outputDir, findings, !opts.Development)
 		if opts.LinkCollector != nil {
 			for _, rel := range added {
@@ -547,8 +574,51 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 	return result, nil
 }
 
-func rewriteAssetVersions(root, oldCSS, newCSS, oldJS, newJS string) error {
-	if oldCSS == newCSS && oldJS == newJS {
+func minifyAssets(css, js string) (string, string, error) {
+	css, err := minifyStylesheet(css)
+	if err != nil {
+		return "", "", fmt.Errorf("generated stylesheet: %w", err)
+	}
+	js, err = minifyScript(js)
+	return css, js, err
+}
+
+type assetVersion struct{ from, to []byte }
+type assetVersions []assetVersion
+
+func newAssetVersions(cssVersion, jsVersion, css, js string) assetVersions {
+	var versions assetVersions
+	add := func(prefix, old, asset string) {
+		final := fmt.Sprintf("%x", sha256.Sum256([]byte(asset)))[:12]
+		if old != final {
+			versions = append(versions, assetVersion{[]byte(prefix + old), []byte(prefix + final)})
+		}
+	}
+	add("mpress.css?v=", cssVersion, css)
+	add("mpress.js?v=", jsVersion, js)
+	return versions
+}
+
+// Version hashes have a fixed width. Only mutate the owned page buffer.
+func (versions assetVersions) apply(data []byte) bool {
+	changed := false
+	for _, v := range versions {
+		rest := data
+		for {
+			i := bytes.Index(rest, v.from)
+			if i < 0 {
+				break
+			}
+			copy(rest[i:], v.to)
+			rest = rest[i+len(v.from):]
+			changed = true
+		}
+	}
+	return changed
+}
+
+func (versions assetVersions) rewriteTree(root string) error {
+	if len(versions) == 0 {
 		return nil
 	}
 	return filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
@@ -562,22 +632,14 @@ func rewriteAssetVersions(root, oldCSS, newCSS, oldJS, newJS string) error {
 		if err != nil {
 			return err
 		}
-		original := string(data)
-		updated := original
-		if oldCSS != newCSS {
-			updated = strings.ReplaceAll(updated, "mpress.css?v="+oldCSS, "mpress.css?v="+newCSS)
-		}
-		if oldJS != newJS {
-			updated = strings.ReplaceAll(updated, "mpress.js?v="+oldJS, "mpress.js?v="+newJS)
-		}
-		if updated == original {
+		if !versions.apply(data) {
 			return nil
 		}
 		info, err := entry.Info()
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(path, []byte(updated), info.Mode().Perm())
+		return os.WriteFile(path, data, info.Mode().Perm())
 	})
 }
 

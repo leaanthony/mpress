@@ -6,12 +6,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
 	"sync/atomic"
 	"unsafe"
 
+	"github.com/leaanthony/mpress/internal/buildcpu"
 	"github.com/leaanthony/mpress/internal/check"
+	"github.com/leaanthony/mpress/internal/media"
 	"github.com/leaanthony/mpress/internal/routes"
 )
 
@@ -31,9 +32,10 @@ func bytesToString(data []byte) string {
 const maxRenderWorkers = 8
 
 type renderedPageResult struct {
-	pageOut   string
-	bytes     []byte
-	linkIndex check.HTMLIndex
+	mayHaveVideo bool
+	pageOut      string
+	bytes        []byte
+	linkIndex    check.HTMLIndex
 }
 
 // renderPages renders and writes every page for one language concurrently. Each
@@ -65,16 +67,7 @@ func renderPages(outputDir string, count int, collectTokens, collectLinks bool, 
 		return results, nil, nil
 	}
 
-	workerCount := runtime.GOMAXPROCS(0)
-	if workerCount < 1 {
-		workerCount = 1
-	}
-	if workerCount > maxRenderWorkers {
-		workerCount = maxRenderWorkers
-	}
-	if workerCount > count {
-		workerCount = count
-	}
+	workerCount := min(buildcpu.Limit(), maxRenderWorkers, count)
 
 	// createdDirs caches output directories that already exist so repeated
 	// pages in one section cost a map hit instead of a MkdirAll that re-stats
@@ -193,6 +186,7 @@ func renderAndWrite(outputDir string, i int, prepare func(i int) (string, templa
 	if collectLinks {
 		linkIndex = check.ParseHTML(rendered)
 	}
+	data.assetVersions.apply(rendered)
 	dest := filepath.Join(outputDir, filepath.FromSlash(pageOut))
 	dir := filepath.Dir(dest)
 	if _, ok := createdDirs.Load(dir); !ok {
@@ -215,5 +209,5 @@ func renderAndWrite(outputDir string, i int, prepare func(i int) (string, templa
 	if err := os.WriteFile(dest, rendered, 0o644); err != nil {
 		return renderedPageResult{}, err
 	}
-	return renderedPageResult{pageOut: pageOut, bytes: rendered, linkIndex: linkIndex}, nil
+	return renderedPageResult{pageOut: pageOut, bytes: rendered, linkIndex: linkIndex, mayHaveVideo: media.MayHaveVideo(rendered)}, nil
 }

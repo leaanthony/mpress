@@ -15,6 +15,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/leaanthony/mpress/internal/buildcpu"
 	"github.com/leaanthony/mpress/internal/config"
 	"github.com/leaanthony/mpress/internal/content"
 	"github.com/leaanthony/mpress/internal/projectfs"
@@ -145,12 +146,19 @@ func Generate(output string, cfg config.Config, pagesByLanguage map[string][]*co
 }
 
 func generate(output string, cfg config.Config, pagesByLanguage map[string][]*content.Page, compressionThreshold int) error {
+	return generateBundle(output, cfg, pagesByLanguage, compressionThreshold, bundleCache{})
+}
+
+func generateBundle(output string, cfg config.Config, pagesByLanguage map[string][]*content.Page, compressionThreshold int, cache bundleCache) error {
 	version := strings.TrimSpace(cfg.Version.Current)
 	if version == "" {
 		version = "current"
 	}
-	var pages []Page
-	var chunks []Chunk
+	type input struct {
+		language string
+		source   *content.Page
+	}
+	var inputs []input
 	for _, language := range cfg.Site.Languages {
 		languagePages := append([]*content.Page(nil), pagesByLanguage[language]...)
 		sort.Slice(languagePages, func(i, j int) bool {
@@ -160,31 +168,56 @@ func generate(output string, cfg config.Config, pagesByLanguage map[string][]*co
 			return languagePages[i].SourcePath < languagePages[j].SourcePath
 		})
 		for _, sourcePage := range languagePages {
-			page := makePage(cfg, language, version, sourcePage)
-			pageChunks, err := makeChunks(page, sourcePage.HTML)
-			if err != nil {
-				return fmt.Errorf("build knowledge chunks for %s: %w", sourcePage.SourcePath, err)
-			}
-			page.ChunkCount = len(pageChunks)
-			pages = append(pages, page)
-			chunks = append(chunks, pageChunks...)
+			inputs = append(inputs, input{language, sourcePage})
 		}
 	}
+	workers := min(buildcpu.Limit(), 16)
+	var pages []Page
+	if len(inputs) > 0 {
+		pages = make([]Page, len(inputs))
+	}
+	sections := make([][]Chunk, len(inputs))
+	errs := make([]error, len(inputs))
+	buildcpu.For(len(inputs), workers, func(i int) {
+		in := inputs[i]
+		page := makePage(cfg, in.language, version, in.source)
+		sections[i], errs[i] = makeChunks(page, in.source.HTML)
+		page.ChunkCount = len(sections[i])
+		pages[i] = page
+	})
+	// Preserve page order for errors, identifiers and compact posting offsets.
+	count := 0
+	for i, err := range errs {
+		if err != nil {
+			return fmt.Errorf("build knowledge chunks for %s: %w", inputs[i].source.SourcePath, err)
+		}
+		count += len(sections[i])
+	}
+	var chunks []Chunk
+	if count > 0 {
+		chunks = make([]Chunk, 0, count)
+	}
+	for _, part := range sections {
+		chunks = append(chunks, part...)
+	}
+
 	index := makeCompactIndex(chunks)
-	pagesData, err := marshalArtifact(pages)
-	if err != nil {
-		return err
-	}
-	chunksData, err := marshalArtifact(chunks)
-	if err != nil {
-		return err
-	}
-	// The inverted index is substantially larger than the page and chunk
-	// metadata. Keep it compact so large documentation sets remain below static
-	// hosting per-file limits without changing the portable JSON representation.
-	indexData, err := marshalCompactArtifact(index)
-	if err != nil {
-		return err
+	var pagesData, chunksData, indexData []byte
+	var encodeErr [3]error
+	buildcpu.For(3, workers, func(i int) {
+		switch i {
+		case 0:
+			pagesData, encodeErr[i] = marshalArtifact(pages)
+		case 1:
+			chunksData, encodeErr[i] = marshalArtifact(chunks)
+		case 2:
+			indexData, encodeErr[i] = marshalCompactArtifact(index)
+		}
+	})
+	for _, err := range encodeErr {
+		if err != nil {
+			return err
+		}
 	}
 	digestHash := sha256.New()
 	_, _ = digestHash.Write(pagesData)
@@ -209,11 +242,19 @@ func generate(output string, cfg config.Config, pagesByLanguage map[string][]*co
 	if err != nil {
 		return err
 	}
+	files[ManifestFile] = manifestData
+	if err := writeBundle(output, files); err != nil {
+		return err
+	}
+	cache.save(files)
+	return nil
+}
+
+func writeBundle(output string, files map[string][]byte) error {
 	directory := filepath.Join(output, Directory)
 	if err := os.MkdirAll(directory, 0o755); err != nil {
 		return err
 	}
-	files[ManifestFile] = manifestData
 	for name, data := range files {
 		if err := os.WriteFile(filepath.Join(directory, name), data, 0o644); err != nil {
 			return err
@@ -434,43 +475,88 @@ func makeIndex(chunks []Chunk) Index {
 // makeCompactIndex builds the serialized index, whose postings name chunk
 // positions. Postings are in chunk order and terms in byte order.
 func makeCompactIndex(chunks []Chunk) compactIndex {
-	terms := make(map[string][]compactPosting)
-	for position, chunk := range chunks {
-		counts := make(map[string]*compactPosting)
-		add := func(value string, field func(*compactPosting)) {
-			for _, token := range tokens(value) {
-				posting := counts[token]
-				if posting == nil {
-					posting = &compactPosting{Chunk: position}
-					counts[token] = posting
+	// Each worker owns a contiguous range. Concatenating its postings in
+	// range order keeps the same byte order regardless of CPU availability.
+	n := min(buildcpu.Limit(), 8, 1+len(chunks)/512)
+	parts := make([]map[string]*compactTerm, n)
+	buildcpu.For(n, n, func(i int) {
+		start, end := i*len(chunks)/n, (i+1)*len(chunks)/n
+		parts[i] = indexRange(chunks[start:end], start)
+	})
+	if n == 1 {
+		index := compactIndex{Schema: compactIndexSchema, Terms: make([]compactTerm, 0, len(parts[0]))}
+		for _, entry := range parts[0] {
+			index.Terms = append(index.Terms, *entry)
+		}
+		sort.Slice(index.Terms, func(i, j int) bool { return index.Terms[i].Term < index.Terms[j].Term })
+		return index
+	}
+	sizes := make(map[string]int, len(parts[0]))
+	for _, part := range parts {
+		for term, entry := range part {
+			sizes[term] += len(entry.Postings)
+		}
+	}
+	index := compactIndex{Schema: compactIndexSchema, Terms: make([]compactTerm, 0, len(sizes))}
+	for term, size := range sizes {
+		var postings []compactPosting
+		for _, part := range parts {
+			if entry := part[term]; entry != nil {
+				if len(entry.Postings) == size {
+					postings = entry.Postings
+					break
 				}
-				field(posting)
+				if postings == nil {
+					postings = make([]compactPosting, 0, size)
+				}
+				postings = append(postings, entry.Postings...)
 			}
 		}
-		add(chunk.Text, func(posting *compactPosting) { posting.Text++ })
-		add(chunk.PageTitle, func(posting *compactPosting) { posting.Page++ })
-		add(chunk.Title+" "+strings.Join(chunk.HeadingPath, " "), func(posting *compactPosting) { posting.Title++ })
-		add(strings.NewReplacer("-", " ", "/", " ").Replace(chunk.Route), func(posting *compactPosting) { posting.Route++ })
-		add(strings.Join(chunk.Tags, " "), func(posting *compactPosting) { posting.Tags++ })
-		keys := make([]string, 0, len(counts))
-		for term := range counts {
-			keys = append(keys, term)
-		}
-		sort.Strings(keys)
-		for _, term := range keys {
-			terms[term] = append(terms[term], *counts[term])
-		}
+		index.Terms = append(index.Terms, compactTerm{Term: term, Postings: postings})
 	}
-	keys := make([]string, 0, len(terms))
-	for term := range terms {
-		keys = append(keys, term)
-	}
-	sort.Strings(keys)
-	index := compactIndex{Schema: compactIndexSchema, Terms: make([]compactTerm, 0, len(keys))}
-	for _, term := range keys {
-		index.Terms = append(index.Terms, compactTerm{Term: term, Postings: terms[term]})
-	}
+	sort.Slice(index.Terms, func(i, j int) bool { return index.Terms[i].Term < index.Terms[j].Term })
 	return index
+}
+
+func indexRange(chunks []Chunk, start int) map[string]*compactTerm {
+	terms := make(map[string]*compactTerm)
+	// Chunks arrive in order, so the last posting for a term is the only
+	// possible match. No per-chunk map or per-chunk sort is needed.
+	var lastTitle, lastRoute string
+	var pageTokens, routeTokens []string
+	for i, chunk := range chunks {
+		position := start + i
+		add := func(words []string, field func(*compactPosting)) {
+			for _, token := range words {
+				entry := terms[token]
+				if entry == nil {
+					entry = &compactTerm{Term: token}
+					terms[token] = entry
+				}
+				postings := entry.Postings
+				if len(postings) == 0 || postings[len(postings)-1].Chunk != position {
+					postings = append(postings, compactPosting{Chunk: position})
+					entry.Postings = postings
+				}
+				field(&postings[len(postings)-1])
+			}
+		}
+		if chunk.PageTitle != lastTitle {
+			lastTitle = chunk.PageTitle
+			pageTokens = tokens(lastTitle)
+		}
+		// Both slash and hyphen are already token separators.
+		if chunk.Route != lastRoute {
+			lastRoute = chunk.Route
+			routeTokens = tokens(lastRoute)
+		}
+		add(tokens(chunk.Text), func(p *compactPosting) { p.Text++ })
+		add(pageTokens, func(p *compactPosting) { p.Page++ })
+		add(tokens(chunk.Title+" "+strings.Join(chunk.HeadingPath, " ")), func(p *compactPosting) { p.Title++ })
+		add(routeTokens, func(p *compactPosting) { p.Route++ })
+		add(tokens(strings.Join(chunk.Tags, " ")), func(p *compactPosting) { p.Tags++ })
+	}
+	return terms
 }
 
 func (p compactPosting) expand(chunkID string) Posting {

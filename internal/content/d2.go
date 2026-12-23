@@ -7,6 +7,7 @@ import (
 	"html"
 	"io/fs"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/d2lang/d2/d2graph"
@@ -25,13 +26,24 @@ func (diagramFiles) Open(name string) (fs.File, error) {
 	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrPermission}
 }
 
-func renderD2Diagram(info, source string) (string, error) {
+// One idle ruler per Markdown renderer avoids rebuilding glyph atlases for
+// every fence. A ruler is mutable, so check it out exclusively and only
+// return it after success. No diagram source or SVG is cached here.
+type diagramRenderer struct {
+	idle atomic.Pointer[textmeasure.Ruler]
+}
+
+func (r *diagramRenderer) render(info, source string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ctx = d2log.WithDefault(ctx)
-	ruler, err := textmeasure.NewRuler()
-	if err != nil {
-		return "", fmt.Errorf("D2 diagram text measurement: %w", err)
+	ruler := r.idle.Swap(nil)
+	if ruler == nil {
+		var err error
+		ruler, err = textmeasure.NewRuler()
+		if err != nil {
+			return "", fmt.Errorf("D2 diagram text measurement: %w", err)
+		}
 	}
 	options := &d2lib.CompileOptions{
 		FS:    diagramFiles{},
@@ -53,6 +65,7 @@ func renderD2Diagram(info, source string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("D2 diagram SVG: %w", err)
 	}
+	r.idle.Store(ruler)
 	label := fenceMetadataValue(codeFenceTitleRE, info)
 	if label == "" {
 		var labels []string

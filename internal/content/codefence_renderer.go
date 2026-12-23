@@ -23,10 +23,10 @@ import (
 // author wrote it in, and removes both the extra source pass and the HTML
 // re-parse.
 
-type codeFenceRenderer struct{}
+type codeFenceRenderer struct{ diagrams diagramRenderer }
 
-func (codeFenceRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
-	reg.Register(ast.KindFencedCodeBlock, renderFencedCodeBlock)
+func (r *codeFenceRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
+	reg.Register(ast.KindFencedCodeBlock, r.renderFencedCodeBlock)
 }
 
 // codeFenceExtension installs the fenced code renderer at a priority that wins
@@ -35,11 +35,11 @@ type codeFenceExtension struct{}
 
 func (codeFenceExtension) Extend(md goldmark.Markdown) {
 	md.Renderer().AddOptions(renderer.WithNodeRenderers(
-		util.Prioritized(codeFenceRenderer{}, 100),
+		util.Prioritized(&codeFenceRenderer{}, 100),
 	))
 }
 
-func renderFencedCodeBlock(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
+func (r *codeFenceRenderer) renderFencedCodeBlock(w util.BufWriter, source []byte, node ast.Node, entering bool) (ast.WalkStatus, error) {
 	if !entering {
 		return ast.WalkContinue, nil
 	}
@@ -65,7 +65,7 @@ func renderFencedCodeBlock(w util.BufWriter, source []byte, node ast.Node, enter
 	var markup string
 	if fields := strings.Fields(info); len(fields) > 0 && strings.EqualFold(fields[0], "d2") {
 		var err error
-		markup, err = renderD2Diagram(info, strings.Join(lines, "\n"))
+		markup, err = r.diagrams.render(info, strings.Join(lines, "\n"))
 		if err != nil {
 			return ast.WalkStop, err
 		}

@@ -29,11 +29,15 @@ type Transcoder interface {
 	ToH264(src, dst string) error
 }
 
+// MayHaveVideo is the same fast rejection used by AuditHTML. Builders can
+// check it before releasing their render buffer instead of rereading a page.
+func MayHaveVideo(data []byte) bool { return bytes.Contains(data, []byte("<video")) }
+
 // AuditHTML checks every <video> in one rendered page. Sources that are not
 // local files in output (remote URLs, missing files) are skipped: link
 // checking owns those. A video passes when any source plays everywhere.
 func AuditHTML(output, relative string, data []byte) []Finding {
-	if !bytes.Contains(data, []byte("<video")) {
+	if !MayHaveVideo(data) {
 		return nil
 	}
 	doc, err := html.Parse(bytes.NewReader(data))
@@ -129,17 +133,27 @@ func localFile(output, relative, source string) (string, bool) {
 
 // AuditTree audits every HTML page under output.
 func AuditTree(output string) ([]Finding, error) {
+	return AuditTreeExcept(output, nil)
+}
+
+// AuditTreeExcept skips only output-relative pages known to contain no video.
+// Copied HTML and mounted snapshots still receive the regular audit.
+func AuditTreeExcept(output string, withoutVideo map[string]bool) ([]Finding, error) {
 	var findings []Finding
 	err := filepath.WalkDir(output, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || filepath.Ext(p) != ".html" {
 			return err
 		}
+		rel, _ := filepath.Rel(output, p)
+		rel = filepath.ToSlash(rel)
+		if withoutVideo[rel] {
+			return nil
+		}
 		data, err := os.ReadFile(p)
 		if err != nil {
 			return err
 		}
-		rel, _ := filepath.Rel(output, p)
-		findings = append(findings, AuditHTML(output, filepath.ToSlash(rel), data)...)
+		findings = append(findings, AuditHTML(output, rel, data)...)
 		return nil
 	})
 	return findings, err

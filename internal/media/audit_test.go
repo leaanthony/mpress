@@ -99,3 +99,23 @@ func TestRemediateWithoutFFmpegGivesHint(t *testing.T) {
 		t.Errorf("remaining=%v", remaining)
 	}
 }
+
+func TestAuditTreeSkipsOnlyKnownVideoFreePages(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "clip.mp4"), fakeMP4("av01"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	html := []byte(`<video src="/clip.mp4"></video>`)
+	if !MayHaveVideo(html) || MayHaveVideo([]byte("<p>plain text</p>")) {
+		t.Fatal("wrong video prefilter")
+	}
+	for _, name := range []string{"static.html", "rendered.html", "ignored.html"} {
+		if err := os.WriteFile(filepath.Join(root, name), html, 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := AuditTreeExcept(root, map[string]bool{"ignored.html": true})
+	if err != nil || len(got) != 2 || got[0].Page != "rendered.html" || got[1].Page != "static.html" {
+		t.Fatalf("%+v, %v", got, err)
+	}
+}
