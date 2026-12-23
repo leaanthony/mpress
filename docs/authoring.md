@@ -184,6 +184,14 @@ close button, the background, or the Escape key.
 @image{src="/images/architecture.png" alt="System architecture" expand}
 ```
 
+Add `caption` to show a line of text under the image. The caption is plain
+text and is translated with the page. The alternative text still describes the
+image for readers who cannot see it, so give both.
+
+```md
+@image{light="/images/window-light.png" dark="/images/window-dark.png" alt="The settings window, with dark mode turned on" caption="Settings after the first launch."}
+```
+
 ## PAIR screenshots
 
 One [PAIR](https://github.com/leaanthony/pair) file can hold several screenshots

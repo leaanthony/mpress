@@ -89,12 +89,22 @@ func renderThemeImage(meta map[string]string) (string, error) {
 		}
 		image = fmt.Sprintf(`<img src="%s" alt="%s"%s loading="lazy">`, html.EscapeString(light), alt, selection)
 	}
-	if meta["expand"] != "true" {
-		return image, nil
+	if meta["expand"] == "true" {
+		label := "Expand image"
+		if strings.TrimSpace(meta["alt"]) != "" {
+			label += ": " + strings.TrimSpace(meta["alt"])
+		}
+		image = fmt.Sprintf(`<button class="mpress-image-expand" type="button" aria-haspopup="dialog" aria-label="%s"><span class="mpress-image-expand-content">%s</span></button>`, html.EscapeString(label), image)
 	}
-	label := "Expand image"
-	if strings.TrimSpace(meta["alt"]) != "" {
-		label += ": " + strings.TrimSpace(meta["alt"])
+	return captioned(image, meta["caption"]), nil
+}
+
+// captioned puts an image in a figure with a caption under it, when it has one. The
+// caption is plain text; the alt text still describes the picture itself.
+func captioned(image, caption string) string {
+	caption = strings.TrimSpace(caption)
+	if caption == "" {
+		return image
 	}
-	return fmt.Sprintf(`<button class="mpress-image-expand" type="button" aria-haspopup="dialog" aria-label="%s"><span class="mpress-image-expand-content">%s</span></button>`, html.EscapeString(label), image), nil
+	return fmt.Sprintf(`<figure class="mpress-figure">%s<figcaption>%s</figcaption></figure>`, image, html.EscapeString(caption))
 }

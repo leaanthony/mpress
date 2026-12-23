@@ -411,3 +411,28 @@ func TestEscapedButtonPrefixInCodeControls(t *testing.T) {
 		t.Fatalf("inline code example text changed:\n%s", got)
 	}
 }
+
+func TestNativeImageCaptionIsAFigure(t *testing.T) {
+	for _, tc := range []struct{ name, input string }{
+		{"plain", `@image{src="/images/a.png" alt="Diagram" caption="Fig <1> & more"}`},
+		{"theme pair", `@image{light="/a-light.png" dark="/a-dark.png" alt="Diagram" caption="Fig <1> & more"}`},
+		{"expandable", `@image{src="/images/a.png" alt="Diagram" caption="Fig <1> & more" expand}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, warnings := ProcessWithLanguage(tc.input, "en")
+			if len(warnings) != 0 {
+				t.Fatalf("warnings: %#v", warnings)
+			}
+			if !strings.Contains(got, `<figure class="mpress-figure">`) || !strings.Contains(got, `<figcaption>Fig &lt;1&gt; &amp; more</figcaption></figure>`) {
+				t.Fatalf("caption is not an escaped figcaption in a figure:\n%s", got)
+			}
+			if strings.Index(got, "<figcaption>") < strings.LastIndex(got, "<img") {
+				t.Fatalf("caption comes before the picture:\n%s", got)
+			}
+		})
+	}
+	got, _ := ProcessWithLanguage(`@image{src="/images/a.png" alt="Diagram"}`, "en")
+	if strings.Contains(got, "<figure") {
+		t.Fatalf("an image without a caption gained a figure:\n%s", got)
+	}
+}

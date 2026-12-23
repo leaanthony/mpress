@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.0.38 — 2026-12-23
+
+### Added
+
+- `@image` takes a [`caption`](docs/authoring.md#light-and-dark-images): plain text shown under the image in a figure, and translated with the page.
+
 ## v1.0.37 — 2026-12-23
 
 ### Added

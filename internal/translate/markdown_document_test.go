@@ -2,6 +2,7 @@ package translate
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -218,5 +219,20 @@ func TestPairImageNameIsNotProse(t *testing.T) {
 	}
 	if len(doc.Segments) != 1 || doc.Segments[0].Original != "Log in" {
 		t.Fatalf("expected only alt text, got %#v", doc.Segments)
+	}
+}
+
+func TestImageCaptionIsProse(t *testing.T) {
+	source := []byte("@image{light=\"/a-light.webp\" dark=\"/a-dark.webp\" alt=\"The window when it opens\" caption=\"When it opens.\"}\n")
+	doc, err := ExtractMarkdown(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, segment := range doc.Segments {
+		got = append(got, segment.Original)
+	}
+	if len(got) != 2 || !slices.Contains(got, "The window when it opens") || !slices.Contains(got, "When it opens.") {
+		t.Fatalf("expected the alt text and the caption, got %q", got)
 	}
 }
