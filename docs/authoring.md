@@ -184,6 +184,82 @@ close button, the background, or the Escape key.
 @image{src="/images/architecture.png" alt="System architecture" expand}
 ```
 
+## PAIR screenshots
+
+One [PAIR](https://github.com/leaanthony/pair) file can hold several screenshots
+and their light and dark versions. M-Press 1.0.37 and later can display any
+of them. Change the site theme or expand this example to see it in action.
+
+@image{src="/images/dialogs.pair" name="1" alt="Completed file export" expand}
+
+### Pack your screenshots
+
+Install the PAIR command with Go 1.26 or later on the machine where you prepare
+screenshots. This revision matches the decoder in M-Press 1.0.37.
+
+```sh
+go install github.com/leaanthony/pair/cmd/pair@628384e9c1c7
+```
+
+If `pair` is missing from your `PATH`, add the directory printed by
+`go env GOBIN`, or `$(go env GOPATH)/bin` if that setting is empty.
+From the folder containing
+`mpress.yaml`, put your original 8-bit PNGs in `screenshots/`. Name each file
+`name.mode.png`. For two screens called `login` and `settings`, provide both
+modes for each screen. The light and dark versions of a screen must have the
+same pixel dimensions. PAIR drops embedded colour profiles. Convert your
+screenshots to sRGB before packing if the colours look different.
+
+```sh
+mkdir -p static/images
+pair pack -o static/images/app.pair \
+  screenshots/login.light.png screenshots/login.dark.png \
+  screenshots/settings.light.png screenshots/settings.dark.png
+pair info static/images/app.pair
+```
+
+Check that `pair info` lists both screen names and the `light` and `dark`
+modes. For a single mode, pack plain names such as `login.png` and
+`settings.png` together. Keep your originals while PAIR v1 is a draft.
+
+### Display a screenshot
+
+Use the public path without the `static/` prefix. A plain URL shows the first
+image. Append `#` and a name to select another one.
+
+```md
+![Sign-in screen](/images/app.pair)
+![Account settings](/images/app.pair#settings)
+```
+
+Use `@image` for an expandable screenshot or to pin a mode.
+
+```md
+@image{src="/images/app.pair" name="settings" alt="Account settings" expand}
+@image{src="/images/app.pair" name="login" mode="dark" alt="Sign-in screen in dark mode"}
+```
+
+Omit `mode` to follow the reader's theme. If the selected mode is absent,
+PAIR uses the first mode in the file. The `name` value must match a stored
+name exactly. For example, the [demo file](/images/dialogs.pair) above stores
+its completed export under the name `1`.
+
+### Preview and publish
+
+Run `mpress dev` and switch between light, dark and system themes. Stop the
+preview, then build the site and check the asset paths.
+
+```sh
+mpress build --strict
+mpress check
+```
+
+Commit the `.pair` file alongside your Markdown. CI only needs M-Press to
+build the site. M-Press copies the file unchanged and includes a local
+decoder on pages that use it. Servers with HTTP range support can send
+just the required blocks. Other servers send the whole file. If JavaScript
+is disabled or decoding fails, readers see the alt text.
+
 ## Ordinary HTML
 
 HTML passes through the renderer when Markdown is not sufficient:

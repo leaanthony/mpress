@@ -137,6 +137,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		return result, err
 	}
 	startTiming("parse", "Parse Markdown")
+	needsPair := false
 	pagesByLang := map[string][]*content.Page{}
 	routesByLang := map[string]map[string]*content.Page{}
 	quickEdits := make(map[*content.Page]*quickedit.Document)
@@ -187,6 +188,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 			unsafeRoutes = true
 			continue
 		}
+		needsPair = needsPair || page.HasPair
 		routesByLang[lang][page.URLPath] = page
 		pagesByLang[lang] = append(pagesByLang[lang], page)
 		if parsed.cacheKey == "" {
@@ -317,6 +319,11 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 		return nil
 	}); err != nil {
 		return result, err
+	}
+	if needsPair {
+		if err := writePairModule(outputDir, opts.LinkCollector); err != nil {
+			return result, err
+		}
 	}
 	// Emit host-neutral cache rules for the static adapters supported by
 	// M-Press. Version snapshots can be cached for a year because their paths

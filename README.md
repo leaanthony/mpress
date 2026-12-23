@@ -24,7 +24,7 @@ mpress build --strict
 ## Install and upgrade
 
 Download the archive for your OS and architecture and `checksums.txt` from the
-[v1.0.1 release](https://github.com/leaanthony/mpress/releases/tag/v1.0.1).
+[latest release](https://github.com/leaanthony/mpress/releases/latest).
 Archives are available for Linux, macOS, and Windows on AMD64 and ARM64.
 Verify the archive's SHA-256 digest against `checksums.txt` before extracting it:
 
@@ -43,6 +43,18 @@ Get-FileHash .\mpress-windows-amd64.zip -Algorithm SHA256
 Place `mpress` (or `mpress.exe`) in a directory on your `PATH`, then run
 `mpress version`. To upgrade, verify and extract the new release and replace
 the existing executable. Keep your previous binary for rollback.
+
+## PAIR screenshots
+
+[Pack light and dark screenshots into a PAIR file](docs/authoring.md#pair-screenshots)
+and place it in `static/images/`. M-Press loads the decoder automatically.
+Select an image by name and let it follow the reader's theme.
+
+```md
+![Account settings](/images/app.pair#settings)
+
+@image{src="/images/app.pair" name="settings" alt="Account settings" expand}
+```
 
 ## This documentation builds itself
 

@@ -65,7 +65,7 @@ func markdownComponentLine(component string, line []byte, base, ordinal, index i
 }
 
 func componentTranslationAttributes(name string) map[string]bool {
-	if name != "input" && name != "variant" {
+	if name != "input" && name != "variant" && name != "image" {
 		return mpdTranslatableAttributes
 	}
 	attributes := make(map[string]bool, len(mpdTranslatableAttributes))

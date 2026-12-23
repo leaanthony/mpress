@@ -103,6 +103,7 @@ type Page struct {
 	Title        string      `glint:"title"`
 	Description  string      `glint:"description"`
 	HTML         string      `glint:"html"`
+	HasPair      bool        `glint:"hasPair"`
 	PlainText    string      `glint:"plainText"`
 	Draft        bool        `glint:"draft"`
 	Layout       string      `glint:"layout"`
@@ -188,7 +189,7 @@ func (r *Renderer) Parse(rel, lang, source string) (*Page, []Diagnostic, error) 
 	if err := r.md.Convert(stringToBytes(processed), &out); err != nil {
 		return nil, diagnostics, err
 	}
-	htmlBody := out.String()
+	htmlBody, hasPair := pairImages(out.String())
 	pageHeadings := headings(htmlBody)
 	title := strings.TrimSpace(meta.Title)
 	if title == "" && len(pageHeadings) > 0 {
@@ -221,7 +222,7 @@ func (r *Renderer) Parse(rel, lang, source string) (*Page, []Diagnostic, error) 
 	pageHeadings = headings(htmlBody)
 	diagnostics = append(diagnostics, headingDiagnostics(rel, pageHeadings)...)
 	page := &Page{SourcePath: filepath.ToSlash(rel), Language: lang, URLPath: url, OutputPath: outputFor(url), Title: title,
-		Description: meta.Description, HTML: htmlBody, PlainText: stripHTML(htmlBody), Draft: meta.Draft, Layout: layout, Order: meta.Order, Meta: meta}
+		Description: meta.Description, HTML: htmlBody, HasPair: hasPair, PlainText: stripHTML(htmlBody), Draft: meta.Draft, Layout: layout, Order: meta.Order, Meta: meta}
 	page.Headings = pageHeadings
 	for i := range diagnostics {
 		if diagnostics[i].File == "" {
