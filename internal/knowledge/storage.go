@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/leaanthony/mpress/internal/buildcpu"
 	"github.com/leaanthony/mpress/internal/projectfs"
 )
 
@@ -20,27 +21,40 @@ func encodeArtifacts(pages, chunks, index []byte, threshold int) (map[string][]b
 	files := make(map[string][]byte)
 	artifacts := Artifacts{Pages: PagesFile, Chunks: ChunksFile, Index: IndexFile}
 	schema := 1
-	for _, item := range []struct {
+	items := []struct {
 		name *string
 		data []byte
+		err  error
 	}{
-		{&artifacts.Pages, pages}, {&artifacts.Chunks, chunks}, {&artifacts.Index, index},
-	} {
-		data := item.data
-		if len(data) > threshold {
+		{&artifacts.Pages, pages, nil}, {&artifacts.Chunks, chunks, nil}, {&artifacts.Index, index, nil},
+	}
+	var large []int
+	for i, item := range items {
+		if len(item.data) > threshold {
+			large = append(large, i)
+		}
+	}
+	if len(large) > 0 {
+		schema = legacyCompressedSchema
+		buildcpu.For(len(large), buildcpu.Limit(), func(i int) {
+			item := &items[large[i]]
 			var buffer bytes.Buffer
 			writer := gzip.NewWriter(&buffer)
-			if _, err := writer.Write(data); err != nil {
-				return nil, Artifacts{}, 0, err
+			if _, item.err = writer.Write(item.data); item.err != nil {
+				return
 			}
-			if err := writer.Close(); err != nil {
-				return nil, Artifacts{}, 0, err
+			if item.err = writer.Close(); item.err != nil {
+				return
 			}
-			data = buffer.Bytes()
+			item.data = buffer.Bytes()
 			*item.name += ".gz"
-			schema = legacyCompressedSchema
+		})
+	}
+	for _, item := range items {
+		if item.err != nil {
+			return nil, Artifacts{}, 0, item.err
 		}
-		files[*item.name] = data
+		files[*item.name] = item.data
 	}
 	return files, artifacts, schema, nil
 }

@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/leaanthony/mpress/internal/buildcpu"
 	"github.com/leaanthony/mpress/internal/projectfs"
 )
 
@@ -151,60 +152,31 @@ func (e *Engine) auditPairs(root *projectfs.FS, language, sourceFile string) (Au
 	if err != nil {
 		return AuditReport{}, nil, err
 	}
+	// Parsing a pair may compile several diagrams. Limit simultaneous pairs
+	// and reduce results in source order so reviewer batches, errors and
+	// diagnostics remain independent of worker scheduling.
+	type result struct {
+		report AuditReport
+		pairs  []AuditPair
+		err    error
+	}
+	results := make([]result, len(files))
+	buildcpu.For(len(files), min(8, buildcpu.Limit()), func(i int) {
+		item := &results[i]
+		item.report, item.pairs, item.err = e.auditFile(root, language, files[i], glossaries[language])
+	})
 	report := AuditReport{Language: language}
 	var pairs []AuditPair
-	contentDir := e.Config.ContentPath(e.Project)
-	for _, file := range files {
+	for _, item := range results {
+		if item.err != nil {
+			return AuditReport{}, nil, item.err
+		}
 		report.Files++
-		source, readErr := root.ReadFile(filepath.Join(contentDir, filepath.FromSlash(file)))
-		if readErr != nil {
-			return report, pairs, readErr
-		}
-		sourceDoc, extractErr := extractFile(file, e.Config.Build.NavFile, source)
-		if extractErr != nil {
-			return report, pairs, extractErr
-		}
-		targetPath := filepath.Join(contentDir, filepath.FromSlash(language), filepath.FromSlash(file))
-		target, readErr := root.ReadFile(targetPath)
-		if errors.Is(readErr, os.ErrNotExist) {
-			report.add(AuditFinding{Severity: "error", Code: "missing-file", File: file, Message: "translated file does not exist"})
-			continue
-		}
-		if readErr != nil {
-			return report, pairs, readErr
-		}
-		targetDoc, extractErr := extractTargetFile(file, e.Config.Build.NavFile, source, target)
-		if extractErr != nil {
-			report.add(AuditFinding{Severity: "error", Code: "invalid-target", File: file, Message: extractErr.Error()})
-			continue
-		}
-		report.addStructureError(file, validateFile(file, e.Config.Build.NavFile, sourceDoc, target))
-		targets := make(map[string]Segment, len(targetDoc.Segments))
-		for _, segment := range targetDoc.Segments {
-			targets[segment.ID] = segment
-		}
-		for _, segment := range sourceDoc.Segments {
-			if segment.Protected {
-				continue
-			}
-			report.Segments++
-			targetSegment, ok := targets[segment.ID]
-			if !ok {
-				report.add(AuditFinding{Severity: "error", Code: "missing-segment", File: file, Segment: segment.ID, Message: "translated segment is missing"})
-				continue
-			}
-			pairs = append(pairs, AuditPair{File: file, ID: segment.ID, Section: segment.Section, Source: segment.Original, Target: targetSegment.Original})
-			report.addProtectedContentError(sourceDoc.Format, file, segment, targetSegment)
-			if severity, unchanged := unchangedSegmentProse(segment, targetSegment.Original, e.Config.Site.Title); unchanged {
-				report.add(AuditFinding{Severity: severity, Code: "untranslated", File: file, Segment: segment.ID, Message: "prose is unchanged from the source"})
-			}
-			if glossaryErr := validateGlossary(segment.Original, targetSegment.Original, glossaries[language]); glossaryErr != nil {
-				report.add(AuditFinding{Severity: "error", Code: "glossary", File: file, Segment: segment.ID, Message: glossaryErr.Error()})
-			}
-			if message := requirementWarning(language, segment.Original, targetSegment.Original); message != "" {
-				report.add(AuditFinding{Severity: "warning", Code: "requirement-language", File: file, Segment: segment.ID, Message: message})
-			}
-		}
+		report.Segments += item.report.Segments
+		report.Errors += item.report.Errors
+		report.Warnings += item.report.Warnings
+		report.Findings = append(report.Findings, item.report.Findings...)
+		pairs = append(pairs, item.pairs...)
 	}
 	sort.SliceStable(report.Findings, func(i, j int) bool {
 		if report.Findings[i].File == report.Findings[j].File {
@@ -212,6 +184,73 @@ func (e *Engine) auditPairs(root *projectfs.FS, language, sourceFile string) (Au
 		}
 		return report.Findings[i].File < report.Findings[j].File
 	})
+	return report, pairs, nil
+}
+
+func (e *Engine) auditFile(root *projectfs.FS, language, file string, glossary []GlossaryTerm) (AuditReport, []AuditPair, error) {
+	var report AuditReport
+	var pairs []AuditPair
+	contentDir := e.Config.ContentPath(e.Project)
+	source, readErr := root.ReadFile(filepath.Join(contentDir, filepath.FromSlash(file)))
+	if readErr != nil {
+		return report, pairs, readErr
+	}
+	sourceDoc, extractErr := extractFile(file, e.Config.Build.NavFile, source)
+	if extractErr != nil {
+		return report, pairs, extractErr
+	}
+	targetPath := filepath.Join(contentDir, filepath.FromSlash(language), filepath.FromSlash(file))
+	target, readErr := root.ReadFile(targetPath)
+	if errors.Is(readErr, os.ErrNotExist) {
+		report.add(AuditFinding{Severity: "error", Code: "missing-file", File: file, Message: "translated file does not exist"})
+		return report, nil, nil
+	}
+	if readErr != nil {
+		return report, pairs, readErr
+	}
+	targetDoc, extractErr := extractTargetFile(file, e.Config.Build.NavFile, source, target)
+	if extractErr != nil {
+		report.add(AuditFinding{Severity: "error", Code: "invalid-target", File: file, Message: extractErr.Error()})
+		return report, nil, nil
+	}
+	// These documents were just extracted from the original bytes. Unlike
+	// mutable translation state, they can safely be used for validation
+	// without a second parse of the source, target and all their diagrams.
+	if sourceDoc.Format == markdownTranslationFormat {
+		if err := validateTranslationControls(string(target)); err != nil {
+			report.addStructureError(file, err)
+		} else {
+			report.addStructureError(file, validateExtracted(sourceDoc, targetDoc, target))
+		}
+	} else {
+		report.addStructureError(file, validateFile(file, e.Config.Build.NavFile, sourceDoc, target))
+	}
+	targets := make(map[string]Segment, len(targetDoc.Segments))
+	for _, segment := range targetDoc.Segments {
+		targets[segment.ID] = segment
+	}
+	for _, segment := range sourceDoc.Segments {
+		if segment.Protected {
+			continue
+		}
+		report.Segments++
+		targetSegment, ok := targets[segment.ID]
+		if !ok {
+			report.add(AuditFinding{Severity: "error", Code: "missing-segment", File: file, Segment: segment.ID, Message: "translated segment is missing"})
+			continue
+		}
+		pairs = append(pairs, AuditPair{File: file, ID: segment.ID, Section: segment.Section, Source: segment.Original, Target: targetSegment.Original})
+		report.addProtectedContentError(sourceDoc.Format, file, segment, targetSegment)
+		if severity, unchanged := unchangedSegmentProse(segment, targetSegment.Original, e.Config.Site.Title); unchanged {
+			report.add(AuditFinding{Severity: severity, Code: "untranslated", File: file, Segment: segment.ID, Message: "prose is unchanged from the source"})
+		}
+		if glossaryErr := validateGlossary(segment.Original, targetSegment.Original, glossary); glossaryErr != nil {
+			report.add(AuditFinding{Severity: "error", Code: "glossary", File: file, Segment: segment.ID, Message: glossaryErr.Error()})
+		}
+		if message := requirementWarning(language, segment.Original, targetSegment.Original); message != "" {
+			report.add(AuditFinding{Severity: "warning", Code: "requirement-language", File: file, Segment: segment.ID, Message: message})
+		}
+	}
 	return report, pairs, nil
 }
 

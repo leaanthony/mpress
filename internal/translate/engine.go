@@ -1452,9 +1452,14 @@ func Validate(source *Document, target []byte) error {
 	if err != nil {
 		return fmt.Errorf("parse translated %s: %w", strings.ToUpper(source.Format), err)
 	}
+	return validateExtracted(source, targetDoc, target)
+}
+
+func validateExtracted(source, targetDoc *Document, target []byte) error {
 	sourceSkeleton := immutableSkeleton(source)
 	targetSkeleton := immutableSkeleton(targetDoc)
 	if sourceSkeleton != targetSkeleton && source.Format == "mpd" {
+		var err error
 		targetDoc, err = extractTargetFile("translated.mpd", "_nav.yaml", source.Source, target)
 		if err != nil {
 			return err

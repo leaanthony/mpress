@@ -22,9 +22,10 @@ import (
 // layouts directly. This keeps the default theme fast on constrained CI and
 // Kubernetes workers while leaving Markdown content entirely data driven.
 type templateData struct {
-	Config config.Config
-	Page   *content.Page
-	Nav    []navigation.Item
+	assetVersions assetVersions
+	Config        config.Config
+	Page          *content.Page
+	Nav           []navigation.Item
 	// CompiledNav is the per-language precompiled sidebar. When set, renderDocs
 	// replays it instead of re-deriving the nav HTML for every page.
 	CompiledNav   *compiledNav

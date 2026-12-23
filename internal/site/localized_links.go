@@ -26,6 +26,9 @@ func localizePageLinks(cfg config.Config, page *content.Page, sourceRoutes, targ
 	}
 	tokenizer := html.NewTokenizer(strings.NewReader(page.HTML))
 	var output strings.Builder
+	// Raw tokens span the input in order. Copy only when an anchor changes,
+	// and never decode attributes on unrelated elements (e.g. embedded SVG).
+	offset, last := 0, 0
 	for {
 		kind := tokenizer.Next()
 		if kind == html.ErrorToken {
@@ -34,10 +37,12 @@ func localizePageLinks(cfg config.Config, page *content.Page, sourceRoutes, targ
 			}
 			break
 		}
-		raw := string(tokenizer.Raw())
-		if kind == html.StartTagToken {
+		start := offset
+		offset += len(tokenizer.Raw())
+		if kind == html.StartTagToken && (page.HTML[start+1] == 'a' || page.HTML[start+1] == 'A') {
 			token := tokenizer.Token()
 			if token.Data == "a" {
+				changed := false
 				for index, attr := range token.Attr {
 					if attr.Key != "href" {
 						continue
@@ -48,13 +53,21 @@ func localizePageLinks(cfg config.Config, page *content.Page, sourceRoutes, targ
 					}
 					if localized != attr.Val {
 						token.Attr[index].Val = localized
-						raw = token.String()
+						changed = true
 					}
+				}
+				if changed {
+					output.WriteString(page.HTML[last:start])
+					output.WriteString(token.String())
+					last = offset
 				}
 			}
 		}
-		output.WriteString(raw)
 	}
+	if last == 0 {
+		return page.HTML, nil
+	}
+	output.WriteString(page.HTML[last:])
 	return output.String(), nil
 }
 

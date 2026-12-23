@@ -77,3 +77,32 @@ func TestD2FenceKeepsItsListContainer(t *testing.T) {
 		t.Fatal("diagram escaped its list item")
 	}
 }
+
+func TestD2RulerReusePreservesOutput(t *testing.T) {
+	r := NewRenderer()
+	for _, source := range []string{"Alpha -> Beta", "日本語 -> 한국어", "Alpha -> Beta"} {
+		md := "# Diagrams\n\n```d2\n" + source + "\n```\n"
+		page, _, err := r.Parse("docs.md", "en", md)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fresh, _, err := NewRenderer().Parse("docs.md", "en", md)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.HTML != fresh.HTML {
+			t.Fatal("cached glyphs changed diagram output")
+		}
+	}
+}
+
+func BenchmarkD2Fences(b *testing.B) {
+	r := NewRenderer()
+	const fence = "```d2\nClient -> Server: request\n```\n\n"
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, _, err := r.Parse("docs.md", "en", "# API\n\n"+fence+fence+strings.Replace(fence, "Client", "Frontend", 1)); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
