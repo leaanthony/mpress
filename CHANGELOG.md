@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v1.0.36 — 2026-12-23
+
 ### Performance
 
 - Local translation audits reuse freshly parsed Markdown and process independent files concurrently when multiple CPUs are available. Reports preserve source order and consistently identify a mismatched token when several differ.
