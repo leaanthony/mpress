@@ -16,7 +16,7 @@ var mpdTranslatableMetadata = map[string]bool{
 }
 
 var mpdTranslatableAttributes = map[string]bool{
-	"alt": true, "aria-label": true, "breadcrumb": true, "description": true,
+	"alt": true, "aria-label": true, "breadcrumb": true, "caption": true, "description": true,
 	"eyebrow": true, "label": true, "name": true, "output": true,
 	"service": true, "title": true,
 }

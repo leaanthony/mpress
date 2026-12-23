@@ -658,6 +658,9 @@ html:not(.js) :is(.mpress-tabs, .mpress-preview-tabs) > [role="tabpanel"]::befor
 .mpress-video video { display: block; width: 100%; height: auto; overflow: hidden; border: 1px solid var(--border); border-radius: var(--component-radius); background: #000; }
 .mpress-video figcaption { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: space-between; margin-top: .55rem; color: var(--muted); font-size: .85rem; }
 .mpress-video figcaption a { color: var(--accent); }
+.mpress-figure { margin: var(--component-space) 0; }
+.mpress-figure > .mpress-image-expand { margin: 0; }
+.mpress-figure figcaption { margin-top: .55rem; color: var(--muted); font-size: .85rem; }
 .mpress-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: var(--component-space) 0; }
 .mpress-cards-1 { grid-template-columns: minmax(0, 1fr); }
 .mpress-card { position: relative; display: flex; flex-direction: column; min-height: 132px; padding: 1rem; overflow: hidden; border: 1px solid var(--border); border-radius: var(--component-radius); background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .15s, background .15s, transform .15s; }

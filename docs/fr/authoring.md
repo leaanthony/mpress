@@ -169,6 +169,14 @@ fermeture, l'arrière-plan ou la touche Échap ferment la superposition.
 @image{src="/images/architecture.png" alt="Architecture du système" expand}
 ```
 
+Ajoutez `caption` pour afficher une ligne de texte sous l'image. La légende est du
+texte brut et elle est traduite avec la page. Le texte alternatif décrit toujours
+l'image pour les lecteurs qui ne peuvent pas la voir, alors fournissez les deux.
+
+```md
+@image{light="/images/window-light.png" dark="/images/window-dark.png" alt="La fenêtre des réglages, avec le mode sombre activé" caption="Les réglages après le premier lancement."}
+```
+
 ## Captures d’écran PAIR
 
 Un fichier [PAIR](https://github.com/leaanthony/pair) peut contenir plusieurs
