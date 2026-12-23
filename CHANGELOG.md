@@ -4,6 +4,7 @@
 
 ### Performance
 
+- Local translation audits reuse freshly parsed Markdown and process independent files concurrently when multiple CPUs are available. Reports preserve source order and consistently identify a mismatched token when several differ.
 - Large multilingual sites now distribute parsing and knowledge indexing across available CPUs. Single-CPU builds process pages and cache writes inline. Unchanged builds can reuse a verified knowledge bundle, and builds with CSS purging disabled avoid rewriting every HTML file. See the [Wails v3 measurements](audit/lean-fast-2026-09-30/wails-build.md) for timings, peak memory and reproduction steps.
 
 ## v1.0.35 — 2026-12-22

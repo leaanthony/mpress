@@ -70,21 +70,36 @@ func validateMarkdownProtection(source, target Segment) error {
 		}
 		available[value]++
 	}
+	// When several tokens differ, report a stable example independent of
+	// Go map iteration order and the scheduling of parallel file audits.
+	var mismatch string
+	var found bool
 	for _, original := range source.Placeholders {
 		if sourceWeight > 0 && markdownEmphasisToken(original) {
 			continue
 		}
 		if available[original] == 0 {
-			return fmt.Errorf("segment %s does not preserve protected content %q", source.ID, original)
+			if !found || original < mismatch {
+				mismatch, found = original, true
+			}
+			continue
 		}
 		available[original]--
+	}
+	if found {
+		return fmt.Errorf("segment %s does not preserve protected content %q", source.ID, mismatch)
 	}
 	plain := translationPlaceholderPattern.ReplaceAllString(source.Text, " ")
 	for value, count := range available {
 		if count == 0 || markdownExtraQuantity.MatchString(value) || supportedLiteralFormatting(value, count, plain) {
 			continue
 		}
-		return fmt.Errorf("segment %s adds protected content %q", source.ID, value)
+		if !found || value < mismatch {
+			mismatch, found = value, true
+		}
+	}
+	if found {
+		return fmt.Errorf("segment %s adds protected content %q", source.ID, mismatch)
 	}
 	return nil
 }
