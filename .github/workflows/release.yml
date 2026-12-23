@@ -2,8 +2,8 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - "release/v1.0.37"
 
 permissions:
   contents: read
@@ -14,9 +14,12 @@ concurrency:
 
 jobs:
   conformance:
+    if: github.event.created && github.repository == 'leaanthony/mpress'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ece34bad943b7ed802a0ea9b39839eedf5990ce2
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: leaanthony/mpress-tests
@@ -50,6 +53,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ece34bad943b7ed802a0ea9b39839eedf5990ce2
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: go.mod
@@ -59,7 +64,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          version="${GITHUB_REF_NAME#v}"
+          version="1.0.37"
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
             os="${target%/*}"
             arch="${target#*/}"
@@ -137,7 +142,7 @@ jobs:
                   package.extractall(unpacked, filter="data")
           binary = unpacked / ("mpress.exe" if windows else "mpress")
           version = subprocess.check_output([str(binary), "version"], text=True).strip()
-          expected_version = "mpress " + os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          expected_version = "mpress 1.0.37"
           if version != expected_version:
               raise SystemExit(f"Unexpected version: {version!r}")
           print(version)
@@ -159,4 +164,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
+          RELEASE_NOTES: |
+            ## PAIR screenshots
+
+            Store multiple screenshots and their light and dark versions in a single .pair file. Select an image by name in Markdown or use the image component to enable expansion or pin a mode. M-Press loads the local decoder only on pages that use it.
+
+            [Pack and display your first PAIR file](https://m-press.me/authoring/#pair-screenshots) · [Guide en français](https://m-press.me/fr/authoring/#captures-dcran-pair)
+        run: |
+          set -euo pipefail
+          target=ece34bad943b7ed802a0ea9b39839eedf5990ce2
+          tag=v1.0.37
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" = "$target"
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$target"
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)" = "$target"
+          gh release create "$tag" dist/* --verify-tag --generate-notes --notes "$RELEASE_NOTES" --title "$tag"
+          gh release view "$tag" --json tagName,isDraft,assets --jq '{tagName,isDraft,files:[.assets[].name]}'
