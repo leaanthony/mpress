@@ -244,6 +244,9 @@ func (r *pageRenderer) renderHead() {
 		r.attr(d.CSSVersion)
 	}
 	r.raw(`">`)
+	if d.Page.HasPair {
+		r.renderPairAssets()
+	}
 	if d.Config.Site.Favicon != "" {
 		r.raw(`<link rel="icon" href="`)
 		r.url(r.resourceURL(d.Config.Site.Favicon))

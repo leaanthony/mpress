@@ -209,3 +209,14 @@ func TestMarkdownVisibleContentAndOpaqueCode(t *testing.T) {
 		}
 	}
 }
+
+func TestPairImageNameIsNotProse(t *testing.T) {
+	source := []byte("@image{src=\"/ui.pair\" name=\"login\" mode=\"light\" alt=\"Log in\" expand}\n")
+	doc, err := ExtractMarkdown(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Segments) != 1 || doc.Segments[0].Original != "Log in" {
+		t.Fatalf("expected only alt text, got %#v", doc.Segments)
+	}
+}

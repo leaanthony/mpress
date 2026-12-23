@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.0.37 — 2026-12-23
+
+### Added
+
+- Markdown and `@image` now display [PAIR screenshots](docs/authoring.md#pair-screenshots) by name, follow the reader’s theme and support fixed modes and expansion. Only pages using PAIR load the bundled decoder.
+
 ## v1.0.36 — 2026-12-23
 
 ### Performance

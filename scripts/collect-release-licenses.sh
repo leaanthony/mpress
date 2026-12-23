@@ -25,3 +25,5 @@ done < <(go list -deps -f '{{with .Module}}{{.Path}}|{{.Version}}|{{.Dir}}{{end}
 
 cp internal/icons/vendor/LICENSE "$destination/astro-starlight-icons-LICENSE"
 printf '%s\n' 'Astro Starlight icon paths -> astro-starlight-icons-LICENSE' >> "$index"
+cp internal/site/pair/LICENSE "$destination/pair-LICENSE"
+printf '%s\n' 'PAIR browser decoder -> pair-LICENSE' >> "$index"

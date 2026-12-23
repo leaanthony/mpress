@@ -6,6 +6,15 @@ command binary. The bundle is generated from the release dependency graph, so
 it cannot silently fall behind `go.mod`. The directory also contains the Astro
 Starlight icon license described below.
 
+## PAIR browser decoder
+
+The optional image module includes the unmodified [PAIR browser decoder](https://github.com/leaanthony/pair/blob/628384e9c1c7c551e0982b9a0fa41d21872b3da6/web/pair.js)
+from commit `628384e9c1c7c551e0982b9a0fa41d21872b3da6` under the MIT license.
+The authoring guide uses the same revision’s [example file](https://github.com/leaanthony/pair/blob/628384e9c1c7c551e0982b9a0fa41d21872b3da6/static/demo/dialogs.pair).
+The license is included in the published script and at `internal/site/pair/LICENSE`.
+
+Copyright (c) 2026 Lea Anthony
+
 ## D2 diagrams
 
 Fenced D2 diagrams are compiled and rendered using the unmodified

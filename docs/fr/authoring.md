@@ -169,6 +169,87 @@ fermeture, l'arrière-plan ou la touche Échap ferment la superposition.
 @image{src="/images/architecture.png" alt="Architecture du système" expand}
 ```
 
+## Captures d’écran PAIR
+
+Un fichier [PAIR](https://github.com/leaanthony/pair) peut contenir plusieurs
+captures d’écran et leurs versions claires et sombres. M-Press 1.0.37 et les
+versions suivantes peuvent afficher chacune d’elles. Changez le thème du site
+ou agrandissez cet exemple pour essayer.
+
+@image{src="/images/dialogs.pair" name="1" alt="Exportation du fichier terminée" expand}
+
+### Regrouper les captures
+
+Installez la commande PAIR avec Go 1.26 ou une version ultérieure sur la
+machine où vous préparez les captures. Cette révision correspond au décodeur
+de M-Press 1.0.37.
+
+```sh
+go install github.com/leaanthony/pair/cmd/pair@628384e9c1c7
+```
+
+Si la commande `pair` est introuvable, ajoutez au `PATH` le dossier indiqué
+par `go env GOBIN`, ou `$(go env GOPATH)/bin` si ce paramètre est vide. Depuis
+le dossier contenant `mpress.yaml`, placez les PNG originaux en 8 bits dans
+`screenshots/`. Nommez chaque fichier `name.mode.png`. Pour deux écrans
+nommés `login` et `settings`, fournissez les deux modes de chaque écran. Les
+versions claire et sombre d’un même écran doivent avoir les mêmes dimensions
+en pixels. PAIR ne conserve pas les profils de couleur intégrés. Si les
+couleurs changent, convertissez vos captures en sRGB avant de les regrouper.
+
+```sh
+mkdir -p static/images
+pair pack -o static/images/app.pair \
+  screenshots/login.light.png screenshots/login.dark.png \
+  screenshots/settings.light.png screenshots/settings.dark.png
+pair info static/images/app.pair
+```
+
+Vérifiez que `pair info` indique les noms des deux écrans et les modes `light`
+et `dark`. Pour un seul mode, regroupez des fichiers nommés simplement
+`login.png` et `settings.png`. Conservez vos originaux tant que la version 1
+de PAIR reste provisoire.
+
+### Afficher une capture
+
+Utilisez le chemin public sans le préfixe `static/`. Une URL simple affiche
+la première image. Ajoutez `#` et un nom pour en sélectionner une autre.
+
+```md
+![Sign-in screen](/images/app.pair)
+![Account settings](/images/app.pair#settings)
+```
+
+Utilisez `@image` pour permettre l’agrandissement ou imposer un mode.
+
+```md
+@image{src="/images/app.pair" name="settings" alt="Account settings" expand}
+@image{src="/images/app.pair" name="login" mode="dark" alt="Sign-in screen in dark mode"}
+```
+
+Omettez `mode` pour suivre le thème du lecteur. Si le mode choisi est absent,
+PAIR utilise le premier mode du fichier. La valeur de `name` doit correspondre
+exactement au nom enregistré. Par exemple, dans le [fichier de démonstration](/images/dialogs.pair)
+ci-dessus, la capture de l’exportation terminée porte le nom `1`.
+
+### Prévisualiser et publier
+
+Lancez `mpress dev` et passez du thème clair au thème sombre puis au thème
+système. Arrêtez la prévisualisation, puis générez le site et vérifiez les
+chemins des ressources.
+
+```sh
+mpress build --strict
+mpress check
+```
+
+Ajoutez le fichier `.pair` au dépôt avec votre Markdown. Seul M-Press est
+nécessaire pour générer le site en intégration continue. M-Press copie le
+fichier tel quel et inclut un décodeur local sur les pages qui l’utilisent.
+Les serveurs qui acceptent les requêtes HTTP par plage peuvent envoyer
+uniquement les blocs nécessaires. Les autres envoient le fichier entier. Si
+JavaScript est désactivé ou si le décodage échoue, le texte alternatif reste visible.
+
 ## HTML ordinaire
 
 Le HTML passe par le moteur de rendu lorsque le Markdown n'est pas suffisant :

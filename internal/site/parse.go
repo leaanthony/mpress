@@ -37,7 +37,8 @@ import (
 // v30 refreshes pages whose leading UTF-8 BOM hid their YAML frontmatter.
 // v31 refreshes pages whose tab panels gain their no-script labels.
 // v32 refreshes testimonials so unenhanced quotes remain accessible.
-const parseCacheVersion = "mpress-parse-v32"
+// v33 renders PAIR images and records which pages need the decoder.
+const parseCacheVersion = "mpress-parse-v33"
 
 const maxParseWorkers = 16
 
