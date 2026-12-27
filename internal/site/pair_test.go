@@ -51,7 +51,7 @@ build:
 			t.Fatal("ordinary page loaded PAIR")
 		}
 		page := readFixture(t, filepath.Join(out, "fr/guide/index.html"))
-		if strings.Count(page, `<script type="module" src="../../`+pairAsset+`">`) != 1 || strings.Count(page, "<pair-image ") != 2 || !strings.Contains(page, `id="mpress-image-lightbox"`) {
+		if strings.Count(page, `<script type="module" src="../../`+pairAsset+`" onerror="for (const c of document.querySelectorAll('pair-image canvas')) c.replaceWith(...c.childNodes)"></script>`) != 1 || strings.Count(page, "<pair-image ") != 2 || !strings.Contains(page, `id="mpress-image-lightbox"`) {
 			t.Fatal("expected two images, one local decoder and expansion support")
 		}
 	}

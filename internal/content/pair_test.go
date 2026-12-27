@@ -15,6 +15,8 @@ func TestPairImages(t *testing.T) {
 ![Normal](/images/ordinary.png?file=ui.pair)
 
 [Download](/images/ui.pair)
+
+<img src="/images/ui.pair" alt="Later" loading="lazy">
 `
 	p, diags, err := NewRenderer().Parse("index.md", "en", source)
 	if err != nil || len(diags) != 0 {
@@ -28,6 +30,7 @@ func TestPairImages(t *testing.T) {
 		`class="mpress-image-expand"`,
 		`name="0" mode="sepia"`,
 		`>A &amp; B</pair-image>`,
+		`<pair-image src="/images/ui.pair" alt="Later" loading="lazy">`,
 		`<pair-image src="/images/UI.PAIR" alt="First">`,
 		`<img src="/images/ordinary.png?file=ui.pair" alt="Normal">`,
 		`href="/images/ui.pair"`,

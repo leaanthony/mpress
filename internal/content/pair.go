@@ -67,8 +67,6 @@ func pairImages(body string) (string, bool) {
 				alt = attr.Val
 			case "name":
 				name = attr.Val
-			case "loading":
-				continue
 			}
 			attrs = append(attrs, attr)
 		}

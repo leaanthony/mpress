@@ -366,6 +366,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 	}
 	startTiming("render", renderLabel)
 	withoutVideo := make(map[string]bool)
+	pictures := &pagePictures{output: outputDir}
 	for _, lang := range cfg.Site.Languages {
 		pages := pagesByLang[lang]
 		blogs, blogArticles := blogArchives(pages, cfg.Blog)
@@ -419,6 +420,9 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 				return "", templateData{}, localizeErr
 			}
 			localizedPage.HTML = localizedHTML
+			if page.HasPair {
+				localizedPage.HTML = pictures.prepare(localizedHTML, pageOut, page.Layout != "landing")
+			}
 			data.Page = &localizedPage
 			return pageOut, data, nil
 		})

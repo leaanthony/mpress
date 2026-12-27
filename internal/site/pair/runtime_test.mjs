@@ -12,8 +12,13 @@ for (const node of [root, ...images]) {
   node.setAttribute = node.set;
   node.removeAttribute = node.delete;
 }
+let failed;
 globalThis.document = {
   documentElement: root,
+  addEventListener(type, listener, capture) {
+    assert.deepEqual([type, capture], ['error', true]); // the event doesn't bubble
+    failed = listener;
+  },
   querySelectorAll(selector) {
     if (selector === 'pair-image:not([mode])') return images.filter(i => !i.has('mode'));
     assert.equal(selector, 'pair-image[data-mpress-theme]');
@@ -38,6 +43,16 @@ root.set('data-theme', 'system');
 update();
 assert(!image.has('mode'));
 assert.equal(pinned.get('mode'), 'light');
+
+// A picture that can't be shown gives its space to the description. One that was
+// drawn before stays.
+const space = { childNodes: ['Settings'], replaceWith(...nodes) { this.shown = nodes; } };
+const picture = { localName: 'pair-image', querySelector: () => space };
+failed({ target: { localName: 'img' } });
+failed({ target: { ...picture, canvas: space } });
+assert(!space.shown);
+failed({ target: picture });
+assert.deepEqual(space.shown, ['Settings']);
 
 const original = decodePair(bytes);
 assert.deepEqual(original.size('1'), [1200, 800]);

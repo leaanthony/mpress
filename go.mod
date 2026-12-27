@@ -14,11 +14,13 @@ require (
 	github.com/andybalholm/brotli v1.2.2
 	github.com/d2lang/d2 v0.8.1
 	github.com/kungfusheep/glint v0.0.0-20250729162833-1742170ab5c3
+	github.com/leaanthony/pair v1.2.1-0.20261227025436-d914a0f04e74
 	github.com/modelcontextprotocol/go-sdk v1.7.0
 	github.com/openai/openai-go/v3 v3.40.0
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/tidwall/gjson v1.19.0
 	github.com/zeebo/blake3 v0.2.4
+	golang.org/x/image v0.45.0
 )
 
 require (
@@ -45,7 +47,6 @@ require (
 	github.com/tidwall/sjson v1.2.5 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	golang.org/x/exp v0.0.0-20240909161429-701f63a606c0 // indirect
-	golang.org/x/image v0.20.0 // indirect
 	golang.org/x/oauth2 v0.35.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/time v0.15.0 // indirect

@@ -8,9 +8,9 @@ Starlight icon license described below.
 
 ## PAIR browser decoder
 
-The optional image module includes the unmodified [PAIR browser decoder](https://github.com/leaanthony/pair/blob/628384e9c1c7c551e0982b9a0fa41d21872b3da6/web/pair.js)
-from commit `628384e9c1c7c551e0982b9a0fa41d21872b3da6` under the MIT license.
-The authoring guide uses the same revision’s [example file](https://github.com/leaanthony/pair/blob/628384e9c1c7c551e0982b9a0fa41d21872b3da6/static/demo/dialogs.pair).
+Pages with PAIR images load the unmodified [PAIR browser decoder](https://github.com/leaanthony/pair/blob/main/web/pair.min.js)
+from the PAIR Go module, at the version in `go.mod`, under the MIT license.
+The authoring guide uses PAIR’s [example file](https://github.com/leaanthony/pair/blob/main/static/demo/dialogs.pair).
 The license is included in the published script and at `internal/site/pair/LICENSE`.
 
 Copyright (c) 2026 Lea Anthony

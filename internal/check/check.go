@@ -275,6 +275,16 @@ func ParseHTML(data []byte) HTMLIndex {
 	}
 }
 
+// Target names the output file that a link or picture on a page leads to. It is
+// empty for an address outside the site.
+func Target(page, href string) string {
+	if skip(href) {
+		return ""
+	}
+	target, _ := resolveTarget(page, href)
+	return target
+}
+
 func resolveTarget(sourceKey, href string) (target, fragment string) {
 	path := href
 	if index := strings.IndexByte(path, '#'); index >= 0 {

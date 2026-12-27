@@ -79,15 +79,16 @@ func renderThemeImage(meta map[string]string) (string, error) {
 		if light == "" {
 			return "", fmt.Errorf("image component requires a src, light, or dark source")
 		}
-		var selection string
+		selection := ` loading="lazy"`
 		if _, ok := PairSelector(light); ok {
+			selection = "" // the page decides which PAIR images wait
 			for _, key := range []string{"name", "mode"} {
 				if v := meta[key]; v != "" {
 					selection += ` ` + key + `="` + html.EscapeString(v) + `"`
 				}
 			}
 		}
-		image = fmt.Sprintf(`<img src="%s" alt="%s"%s loading="lazy">`, html.EscapeString(light), alt, selection)
+		image = fmt.Sprintf(`<img src="%s" alt="%s"%s>`, html.EscapeString(light), alt, selection)
 	}
 	if meta["expand"] == "true" {
 		label := "Expand image"

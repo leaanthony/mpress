@@ -203,10 +203,10 @@ of them. Change the site theme or expand this example to see it in action.
 ### Pack your screenshots
 
 Install the PAIR command with Go 1.26 or later on the machine where you prepare
-screenshots. This revision matches the decoder in M-Press 1.0.37.
+screenshots. Every 1.x release of PAIR works with M-Press.
 
 ```sh
-go install github.com/leaanthony/pair/cmd/pair@628384e9c1c7
+go install github.com/leaanthony/pair/cmd/pair@latest
 ```
 
 If `pair` is missing from your `PATH`, add the directory printed by
@@ -215,8 +215,8 @@ From the folder containing
 `mpress.yaml`, put your original 8-bit PNGs in `screenshots/`. Name each file
 `name.mode.png`. For two screens called `login` and `settings`, provide both
 modes for each screen. The light and dark versions of a screen must have the
-same pixel dimensions. PAIR drops embedded colour profiles. Convert your
-screenshots to sRGB before packing if the colours look different.
+same pixel dimensions. If a screenshot has a colour profile, PAIR keeps its
+colours.
 
 ```sh
 mkdir -p static/images
@@ -228,12 +228,13 @@ pair info static/images/app.pair
 
 Check that `pair info` lists both screen names and the `light` and `dark`
 modes. For a single mode, pack plain names such as `login.png` and
-`settings.png` together. Keep your originals while PAIR v1 is a draft.
+`settings.png` together.
 
 ### Display a screenshot
 
 Use the public path without the `static/` prefix. A plain URL shows the first
-image. Append `#` and a name to select another one.
+image. Append `#` and a name to select another one. Always give the name if a
+file holds several images. Without a name, the browser downloads the whole file.
 
 ```md
 ![Sign-in screen](/images/app.pair)
@@ -251,6 +252,27 @@ Omit `mode` to follow the reader's theme. If the selected mode is absent,
 PAIR uses the first mode in the file. The `name` value must match a stored
 name exactly. For example, the [demo file](/images/dialogs.pair) above stores
 its completed export under the name `1`.
+
+### Pages with many screenshots
+
+On a page with PAIR screenshots, only the first picture loads with the page. The
+others load when the reader comes near them. M-Press writes the size of each
+picture into the page. The text does not move when a picture arrives, and links
+to a section stay exact.
+
+These rules also apply to the PNG, GIF, and WebP pictures on such a page. M-Press
+does not change a picture if it cannot read the size, or if your HTML gives the
+picture a class, a style, or a size. On a landing page, the rules apply only to
+PAIR screenshots.
+
+To load a later picture with the page, write it in HTML:
+
+```html
+<img src="/images/app.pair#settings" alt="Account settings" loading="eager">
+```
+
+If a reader prints the page, the alt text replaces PAIR screenshots that have not
+loaded yet.
 
 ### Preview and publish
 

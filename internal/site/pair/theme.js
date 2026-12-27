@@ -15,4 +15,9 @@
   };
   followTheme();
   new MutationObserver(followTheme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  // A picture that can't be shown gives its space to the description inside.
+  document.addEventListener('error', ({ target }) => {
+    const space = target.localName === 'pair-image' && target.querySelector('canvas');
+    if (space && space !== target.canvas) space.replaceWith(...space.childNodes);
+  }, true);
 }

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v1.0.39 — 2026-12-27
+
+### Performance
+
+- Pages with [PAIR screenshots](docs/authoring.md#pages-with-many-screenshots) load only the first picture with the page and the others when the reader comes near them. On a page with 109 PAIR pictures and ten others, the pictures in the first screen appear after 0.7 s instead of 5.5 s on a simulated phone, and after 0.2 s instead of 1.3 s on a desktop. M-Press writes the size of each picture into such a page, so the text does not move when a picture arrives and links to a section stay exact. Pages without PAIR pictures are unchanged.
+
+### Changed
+
+- The PAIR decoder now comes from the PAIR Go module instead of a copy from before PAIR 1.0.0. It keeps text readable in pictures shown at less than half their size, frees the memory of waiting pictures far from the screen, and shows Display P3 colours where the browser can.
+
 ## v1.0.38 — 2026-12-23
 
 ### Added

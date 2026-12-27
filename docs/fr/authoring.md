@@ -189,11 +189,11 @@ ou agrandissez cet exemple pour essayer.
 ### Regrouper les captures
 
 Installez la commande PAIR avec Go 1.26 ou une version ultérieure sur la
-machine où vous préparez les captures. Cette révision correspond au décodeur
-de M-Press 1.0.37.
+machine où vous préparez les captures. Toutes les versions 1.x de PAIR
+fonctionnent avec M-Press.
 
 ```sh
-go install github.com/leaanthony/pair/cmd/pair@628384e9c1c7
+go install github.com/leaanthony/pair/cmd/pair@latest
 ```
 
 Si la commande `pair` est introuvable, ajoutez au `PATH` le dossier indiqué
@@ -202,8 +202,8 @@ le dossier contenant `mpress.yaml`, placez les PNG originaux en 8 bits dans
 `screenshots/`. Nommez chaque fichier `name.mode.png`. Pour deux écrans
 nommés `login` et `settings`, fournissez les deux modes de chaque écran. Les
 versions claire et sombre d’un même écran doivent avoir les mêmes dimensions
-en pixels. PAIR ne conserve pas les profils de couleur intégrés. Si les
-couleurs changent, convertissez vos captures en sRGB avant de les regrouper.
+en pixels. Si une capture contient un profil de couleur, PAIR en conserve les
+couleurs.
 
 ```sh
 mkdir -p static/images
@@ -215,13 +215,14 @@ pair info static/images/app.pair
 
 Vérifiez que `pair info` indique les noms des deux écrans et les modes `light`
 et `dark`. Pour un seul mode, regroupez des fichiers nommés simplement
-`login.png` et `settings.png`. Conservez vos originaux tant que la version 1
-de PAIR reste provisoire.
+`login.png` et `settings.png`.
 
 ### Afficher une capture
 
 Utilisez le chemin public sans le préfixe `static/`. Une URL simple affiche
-la première image. Ajoutez `#` et un nom pour en sélectionner une autre.
+la première image. Ajoutez `#` et un nom pour en sélectionner une autre. Si un
+fichier contient plusieurs images, indiquez toujours le nom. Sans nom, le
+navigateur télécharge le fichier entier.
 
 ```md
 ![Sign-in screen](/images/app.pair)
@@ -239,6 +240,27 @@ Omettez `mode` pour suivre le thème du lecteur. Si le mode choisi est absent,
 PAIR utilise le premier mode du fichier. La valeur de `name` doit correspondre
 exactement au nom enregistré. Par exemple, dans le [fichier de démonstration](/images/dialogs.pair)
 ci-dessus, la capture de l’exportation terminée porte le nom `1`.
+
+### Pages avec de nombreuses captures
+
+Sur une page avec des captures PAIR, seule la première image se charge avec la
+page. Les autres se chargent lorsque le lecteur s’en approche. M-Press inscrit les
+dimensions de chaque image dans la page. Le texte ne bouge pas à l’arrivée d’une
+image, et les liens vers une section restent exacts.
+
+Ces règles s’appliquent aussi aux images PNG, GIF et WebP d’une telle page.
+M-Press ne modifie pas une image s’il ne peut pas en lire les dimensions, ou si
+votre HTML lui donne une classe, un style ou des dimensions. Sur une page
+d’accueil (`layout: landing`), les règles ne concernent que les captures PAIR.
+
+Pour charger avec la page une image située plus bas, écrivez-la en HTML :
+
+```html
+<img src="/images/app.pair#settings" alt="Account settings" loading="eager">
+```
+
+Si un lecteur imprime la page, le texte alternatif remplace les captures PAIR qui
+ne sont pas encore chargées.
 
 ### Prévisualiser et publier
 
