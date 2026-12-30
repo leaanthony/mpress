@@ -29,6 +29,8 @@ func checkCommand(args []string) error {
 	output := fs.String("output", "", "built site directory (relative to project root)")
 	cloudflare := fs.Bool("cloudflare-pages", false, "enforce the Pages 20,000 file and 25 MiB per-file limits")
 	jsonOut := fs.Bool("json", false, "print JSON result")
+	var aliasHosts []string
+	fs.Func("alias-host", "another host that serves this site, so absolute links to it are checked too; repeat for more", func(value string) error { aliasHosts = append(aliasHosts, value); return nil })
 	if err := fs.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -46,7 +48,7 @@ func checkCommand(args []string) error {
 	if *output != "" && !filepath.IsAbs(*output) {
 		*output = filepath.Join(root, *output)
 	}
-	report, err := check.Rendered(root, cfg, check.RenderedOptions{Output: *output, CloudflarePages: *cloudflare})
+	report, err := check.Rendered(root, cfg, check.RenderedOptions{Output: *output, CloudflarePages: *cloudflare, AliasHosts: aliasHosts})
 	if err != nil {
 		return err
 	}
@@ -65,6 +67,7 @@ func checkTranslations(args []string) error {
 	exceptions := fs.String("exceptions", "", "JSON array of hash-pinned audit exceptions, relative to project root")
 	var excluded []string
 	fs.Func("exclude-audit", "source file to skip in audits only; repeat for multiple legacy files", func(value string) error { excluded = append(excluded, value); return nil })
+	warn := fs.Bool("warn", false, "report audit findings as warnings; missing, empty or orphaned translations still fail")
 	jsonOut := fs.Bool("json", false, "print JSON result")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -80,7 +83,7 @@ func checkTranslations(args []string) error {
 	if err != nil {
 		return err
 	}
-	options := translate.CheckOptions{Language: *language, ExcludeAudit: excluded}
+	options := translate.CheckOptions{Language: *language, ExcludeAudit: excluded, WarnAudit: *warn}
 	if *exceptions != "" {
 		path := *exceptions
 		if !filepath.IsAbs(path) {
@@ -101,6 +104,17 @@ func checkTranslations(args []string) error {
 	summary := fmt.Sprintf("Checked %d language(s); accepted %d reviewed finding(s)", len(report.Languages), report.Accepted)
 	if len(report.ExcludedAudit) > 0 {
 		summary += "; excluded from audit: " + strings.Join(report.ExcludedAudit, ", ")
+	}
+	if count := len(report.Warnings); count > 0 {
+		summary += fmt.Sprintf("; %d warning(s)", count)
+		if !*jsonOut {
+			for _, warning := range report.Warnings {
+				fmt.Println("warning: " + warning)
+			}
+		}
+		if os.Getenv("GITHUB_ACTIONS") == "true" {
+			fmt.Fprintf(os.Stderr, "::warning title=Stale translations::%d translation audit finding(s); see the warnings list above.\n", count)
+		}
 	}
 	return printValidationReport(report, report.Errors, summary, *jsonOut)
 }

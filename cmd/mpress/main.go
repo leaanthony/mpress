@@ -96,7 +96,8 @@ Usage:
   mpress contribute <site-url> [--goal page|translate] [--file SOURCE] [--checkout DIRECTORY] [--port 3000] [--draft-file FILE] [--no-open]
   mpress clean
   mpress check
-  mpress check site [--output DIRECTORY] [--cloudflare-pages] [--json]
+  mpress check site [--output DIRECTORY] [--cloudflare-pages] [--alias-host HOST] [--json]
+  mpress translate check [--lang CODE] [--exceptions FILE] [--exclude-audit PAGE] [--warn] [--json]
   mpress check external [--output DIRECTORY] [--host HOST] [--timeout 10s] [--retries 1] [--json]
   mpress import --from starlight <source> --output <directory>
 	  mpress convert [--to mpd|markdown] [--content DIRECTORY] --replace

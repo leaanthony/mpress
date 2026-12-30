@@ -28,11 +28,15 @@ type CheckOptions struct {
 	Exceptions []AuditException
 	// ExcludeAudit skips auditing explicitly named legacy files, but never skips coverage.
 	ExcludeAudit []string
+	// WarnAudit reports audit findings as warnings. Coverage problems and an
+	// audit that cannot run still fail.
+	WarnAudit bool
 }
 
 type CheckReport struct {
 	Languages     []string `json:"languages"`
 	Errors        []string `json:"errors"`
+	Warnings      []string `json:"warnings"`
 	Accepted      int      `json:"accepted"`
 	ExcludedAudit []string `json:"excluded_audit"`
 }
@@ -40,7 +44,7 @@ type CheckReport struct {
 // Check enforces complete translations and a clean local audit, including warnings.
 // It does not invoke providers, subprocesses, or modify translation state.
 func (e *Engine) Check(options CheckOptions) (CheckReport, error) {
-	report := CheckReport{Errors: []string{}, ExcludedAudit: []string{}}
+	report := CheckReport{Errors: []string{}, Warnings: []string{}, ExcludedAudit: []string{}}
 	languages, err := e.targetLanguages(options.Language)
 	if err != nil {
 		return report, err
@@ -86,6 +90,7 @@ func (e *Engine) Check(options CheckOptions) (CheckReport, error) {
 		e.checkLanguageAudit(language, options, excluded, &report)
 	}
 	sort.Strings(report.Errors)
+	sort.Strings(report.Warnings)
 	return report, nil
 }
 
@@ -107,7 +112,12 @@ func (e *Engine) checkLanguageAudit(language string, options CheckOptions, exclu
 		if finding.Segment != "" {
 			location += " " + finding.Segment
 		}
-		report.Errors = append(report.Errors, location+": "+finding.Code+": "+finding.Message)
+		problem := location + ": " + finding.Code + ": " + finding.Message
+		if options.WarnAudit {
+			report.Warnings = append(report.Warnings, problem)
+		} else {
+			report.Errors = append(report.Errors, problem)
+		}
 	}
 }
 

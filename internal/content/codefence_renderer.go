@@ -23,7 +23,13 @@ import (
 // author wrote it in, and removes both the extra source pass and the HTML
 // re-parse.
 
-type codeFenceRenderer struct{ diagrams diagramRenderer }
+type codeFenceRenderer struct {
+	diagrams diagramRenderer
+	// skipDiagrams leaves D2 fences out of the output for callers that only
+	// read the document's structure. Layout is by far the slowest part of a
+	// render and a diagram cannot contribute a heading.
+	skipDiagrams bool
+}
 
 func (r *codeFenceRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegisterer) {
 	reg.Register(ast.KindFencedCodeBlock, r.renderFencedCodeBlock)
@@ -31,11 +37,11 @@ func (r *codeFenceRenderer) RegisterFuncs(reg renderer.NodeRendererFuncRegistere
 
 // codeFenceExtension installs the fenced code renderer at a priority that wins
 // over goldmark's built-in <pre><code> output.
-type codeFenceExtension struct{}
+type codeFenceExtension struct{ skipDiagrams bool }
 
-func (codeFenceExtension) Extend(md goldmark.Markdown) {
+func (e codeFenceExtension) Extend(md goldmark.Markdown) {
 	md.Renderer().AddOptions(renderer.WithNodeRenderers(
-		util.Prioritized(&codeFenceRenderer{}, 100),
+		util.Prioritized(&codeFenceRenderer{skipDiagrams: e.skipDiagrams}, 100),
 	))
 }
 
@@ -64,6 +70,9 @@ func (r *codeFenceRenderer) renderFencedCodeBlock(w util.BufWriter, source []byt
 	// escape it, so building the unused one would double that work per fence.
 	var markup string
 	if fields := strings.Fields(info); len(fields) > 0 && strings.EqualFold(fields[0], "d2") {
+		if r.skipDiagrams {
+			return ast.WalkSkipChildren, nil
+		}
 		var err error
 		markup, err = r.diagrams.render(info, strings.Join(lines, "\n"))
 		if err != nil {

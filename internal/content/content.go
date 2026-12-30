@@ -124,9 +124,17 @@ type Renderer struct {
 // NewRenderer builds the documentation Markdown renderer. Code fences are
 // parsed by goldmark and rendered from the AST, so a fence keeps whatever block
 // context it was written in.
-func NewRenderer() *Renderer {
+func NewRenderer() *Renderer { return newRenderer(codeFenceExtension{}) }
+
+// NewStructureRenderer parses pages for their headings and other structure. It
+// does not lay out D2 diagrams, so its HTML must never be published.
+func NewStructureRenderer() *Renderer {
+	return newRenderer(codeFenceExtension{skipDiagrams: true})
+}
+
+func newRenderer(fences codeFenceExtension) *Renderer {
 	return &Renderer{md: goldmark.New(
-		goldmark.WithExtensions(extension.GFM, extension.Footnote, extension.Typographer, codeFenceExtension{}),
+		goldmark.WithExtensions(extension.GFM, extension.Footnote, extension.Typographer, fences),
 		goldmark.WithParserOptions(parser.WithAutoHeadingID(), parser.WithAttribute()),
 		goldmark.WithRendererOptions(goldmarkhtml.WithUnsafe()),
 	)}
