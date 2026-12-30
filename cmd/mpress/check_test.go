@@ -134,3 +134,34 @@ func TestCheckSiteSupportsLanguagePrefixAndOutputOverride(t *testing.T) {
 		t.Fatalf("%v: %s", err, output)
 	}
 }
+
+func TestTranslateCheckWarnKeepsCoverageFatal(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"mpress.yaml":         "site:\n  title: T\n  defaultLanguage: en\n  languages: [en, fr]\n",
+		"content/index.md":    "# Home\n\nRead the guide before you start.\n",
+		"content/fr/index.md": "# Home\n\nRead the guide before you start.\n",
+	} {
+		path := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(root)
+	if _, err := captureCheckOutput(t, "translate", "check", "--json"); err == nil {
+		t.Fatal("untranslated prose should fail without --warn")
+	}
+	output, err := captureCheckOutput(t, "translate", "check", "--warn", "--json")
+	if err != nil || !strings.Contains(output, "untranslated") {
+		t.Fatalf("expected a warning, got %v: %s", err, output)
+	}
+	if err := os.WriteFile(filepath.Join(root, "content/extra.md"), []byte("# Extra\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := captureCheckOutput(t, "translate", "check", "--warn", "--json"); err == nil {
+		t.Fatal("a missing translation must still fail with --warn")
+	}
+}

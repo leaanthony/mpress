@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## v1.0.40 — 2026-12-30
+
+### Performance
+
+- `mpress check site` reads each page once and checks pages on all available CPUs. On a 3,741-page site it takes 4 seconds on four cores instead of 27.
+- `mpress translate check` and `translate audit` no longer lay out D2 diagrams while comparing headings. On the same site `translate check` takes 14 seconds on four cores instead of 33.
+
+### Added
+
+- `mpress translate check --warn` reports audit findings as warnings while missing, empty and orphaned translations still fail.
+- `mpress check site --alias-host HOST` also checks absolute links to another host that serves the same site.
+
 ## v1.0.39 — 2026-12-27
 
 ### Performance

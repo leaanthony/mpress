@@ -6,21 +6,28 @@ import (
 	"fmt"
 	"github.com/leaanthony/mpress/internal/media"
 	"io/fs"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 
+	"github.com/leaanthony/mpress/internal/buildcpu"
 	"github.com/leaanthony/mpress/internal/config"
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 // RenderedOptions selects publication checks beyond the regular link checker.
 type RenderedOptions struct {
 	Output          string
 	CloudflarePages bool
+	// AliasHosts also serve this site, such as a previous domain that
+	// redirects to the same paths.
+	AliasHosts []string
 }
 
 type RenderedReport struct {
@@ -64,16 +71,25 @@ func Rendered(project string, cfg config.Config, options RenderedOptions) (Rende
 	if err != nil {
 		return report, err
 	}
-	for rel, page := range pages {
-		checkRenderedPage(project, cfg, rel, page, &report)
+	names := slices.Sorted(maps.Keys(pages))
+	for _, rel := range names {
+		checkRenderedPage(project, cfg, rel, pages[rel], &report)
+	}
+	links := renderedLinks{base: base, aliases: aliases, hosts: options.AliasHosts, index: &index}
+	problems := make([][]string, len(names))
+	buildcpu.For(len(names), buildcpu.Limit(), func(i int) {
+		rel := names[i]
 		current := *base
 		current.Path = strings.TrimSuffix(base.Path, "/") + renderedRoute(rel)
 		current.RawPath = ""
-		for _, href := range page.Refs {
-			if reason := renderedLinkProblem(&current, base, href, aliases, &index); reason != "" {
-				report.Errors = append(report.Errors, rel+": "+reason+" "+href)
+		for _, href := range pages[rel].Refs {
+			if reason := links.problem(&current, href); reason != "" {
+				problems[i] = append(problems[i], rel+": "+reason+" "+href)
 			}
 		}
+	})
+	for _, found := range problems {
+		report.Errors = append(report.Errors, found...)
 	}
 	if findings, err := media.AuditTree(output); err == nil {
 		_, remaining := media.Remediate(output, findings, false)
@@ -92,9 +108,57 @@ func Rendered(project string, cfg config.Config, options RenderedOptions) (Rende
 	return report, nil
 }
 
+// renderedLinks resolves references against a finished index. It is safe for
+// concurrent use: the index is only read.
+type renderedLinks struct {
+	base     *url.URL
+	aliases  map[string]string
+	hosts    []string
+	index    *siteIndex
+	absolute sync.Map // root-relative href to its problem
+}
+
+func (links *renderedLinks) problem(current *url.URL, href string) string {
+	// Pictures and diagrams are often inlined; there is nothing to resolve.
+	if strings.HasPrefix(href, "data:") {
+		return ""
+	}
+	// A root-relative link means the same on every page, and navigation repeats
+	// thousands of them.
+	rooted := strings.HasPrefix(href, "/") && !strings.HasPrefix(href, "//")
+	if rooted {
+		if known, ok := links.absolute.Load(href); ok {
+			return known.(string)
+		}
+	}
+	reason := links.resolve(current, href)
+	if rooted {
+		links.absolute.Store(href, reason)
+	}
+	return reason
+}
+
+func (links *renderedLinks) resolve(current *url.URL, href string) string {
+	target, err := url.Parse(href)
+	if err != nil {
+		return "invalid link"
+	}
+	target = current.ResolveReference(target)
+	if target.Scheme == "http" || target.Scheme == "https" {
+		for _, host := range links.hosts {
+			if strings.EqualFold(target.Host, host) {
+				target.Host = links.base.Host
+				break
+			}
+		}
+	}
+	return resolvedLinkProblem(target, links.base, links.aliases, links.index)
+}
+
 func indexRenderedOutput(output string, cloudflare bool, report *RenderedReport) (map[string]renderedPage, siteIndex, error) {
 	pages := map[string]renderedPage{}
 	index := newSiteIndex(output)
+	var documents []string
 	err := filepath.WalkDir(output, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -123,19 +187,31 @@ func indexRenderedOutput(output string, cloudflare bool, report *RenderedReport)
 		if filepath.Ext(path) != ".html" {
 			return nil
 		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		page := parseRenderedPage(data)
-		pages[rel] = page
-		index.ids[rel] = page.IDs
-		report.HTMLPages++
-		report.Languages[page.language]++
+		documents = append(documents, rel)
 		return nil
 	})
 	if err != nil {
 		return nil, index, err
+	}
+	parsed := make([]renderedPage, len(documents))
+	failures := make([]error, len(documents))
+	buildcpu.For(len(documents), buildcpu.Limit(), func(i int) {
+		data, err := os.ReadFile(filepath.Join(output, filepath.FromSlash(documents[i])))
+		if err != nil {
+			failures[i] = err
+			return
+		}
+		parsed[i] = parseRenderedPage(data)
+	})
+	for i, rel := range documents {
+		if failures[i] != nil {
+			return nil, index, failures[i]
+		}
+		page := parsed[i]
+		pages[rel] = page
+		index.ids[rel] = page.IDs
+		report.HTMLPages++
+		report.Languages[page.language]++
 	}
 	if report.Files == 0 {
 		report.Errors = append(report.Errors, "site contains no files")
@@ -146,61 +222,87 @@ func indexRenderedOutput(output string, cloudflare bool, report *RenderedReport)
 	return pages, index, nil
 }
 
+// parseRenderedPage reads everything the checks need in one pass.
 func parseRenderedPage(data []byte) renderedPage {
-	page := renderedPage{HTMLIndex: ParseHTML(data)}
+	page := renderedPage{HTMLIndex: HTMLIndex{IDs: make(map[string]struct{})}}
 	literal := map[string]int{}
 	tokenizer := html.NewTokenizer(bytes.NewReader(data))
 	for {
-		kind := tokenizer.Next()
-		if kind == html.ErrorToken {
+		switch kind := tokenizer.Next(); kind {
+		case html.ErrorToken:
 			return page
-		}
-		token := tokenizer.Token()
-		if kind == html.TextToken {
-			if len(literal) == 0 && strings.Contains(token.Data, "```") {
+		case html.TextToken:
+			if !page.fence && len(literal) == 0 && bytes.Contains(tokenizer.Text(), []byte("```")) {
 				page.fence = true
 			}
-			continue
-		}
-		if kind == html.EndTagToken {
-			if literal[token.Data] <= 1 {
-				delete(literal, token.Data)
-			} else {
-				literal[token.Data]--
+		case html.EndTagToken:
+			name, _ := tokenizer.TagName()
+			if count, open := literal[string(name)]; open {
+				if count <= 1 {
+					delete(literal, string(name))
+				} else {
+					literal[string(name)] = count - 1
+				}
 			}
-			continue
-		}
-		if kind != html.StartTagToken && kind != html.SelfClosingTagToken {
-			continue
-		}
-		if kind == html.StartTagToken {
-			switch token.Data {
-			case "pre", "code", "script", "style", "svg":
-				literal[token.Data]++
+		case html.StartTagToken, html.SelfClosingTagToken:
+			name, more := tokenizer.TagName()
+			tag := atom.Lookup(name)
+			if kind == html.StartTagToken {
+				switch tag {
+				case atom.Pre, atom.Code, atom.Script, atom.Style, atom.Svg:
+					literal[tag.String()]++
+				}
 			}
+			page.readAttributes(tokenizer, tag, more)
 		}
-		page.readMetadata(token)
 	}
 }
 
-func (page *renderedPage) readMetadata(token html.Token) {
-	attrs := map[string]string{}
-	for _, attr := range token.Attr {
-		attrs[attr.Key] = attr.Val
+func (page *renderedPage) readAttributes(tokenizer *html.Tokenizer, tag atom.Atom, more bool) {
+	var language, rel, canonical, name, content, class string
+	for more {
+		var key, value []byte
+		key, value, more = tokenizer.TagAttr()
+		switch string(key) {
+		case "href":
+			ref := string(value)
+			page.Refs = append(page.Refs, ref)
+			canonical = ref
+		case "src":
+			if !bytes.HasPrefix(value, []byte("data:")) {
+				page.Refs = append(page.Refs, string(value))
+			}
+		case "id":
+			page.IDs[string(value)] = struct{}{}
+		case "lang":
+			language = string(value)
+		case "rel":
+			rel = string(value)
+		case "name":
+			name = string(value)
+		case "content":
+			if tag == atom.Meta {
+				content = string(value)
+			}
+		case "class":
+			if tag == atom.Code {
+				class = string(value)
+			}
+		}
 	}
-	switch token.Data {
-	case "html":
-		page.language = attrs["lang"]
-	case "link":
-		if slices.Contains(strings.Fields(attrs["rel"]), "canonical") {
-			page.canonical = attrs["href"]
+	switch tag {
+	case atom.Html:
+		page.language = language
+	case atom.Link:
+		if slices.Contains(strings.Fields(rel), "canonical") {
+			page.canonical = canonical
 		}
-	case "meta":
-		if attrs["name"] == "mpress:source" {
-			page.source = attrs["content"]
+	case atom.Meta:
+		if name == "mpress:source" {
+			page.source = content
 		}
-	case "code":
-		if slices.Contains(strings.Fields(attrs["class"]), "language-d2") {
+	case atom.Code:
+		if slices.Contains(strings.Fields(class), "language-d2") {
 			page.d2 = true
 		}
 	}
@@ -289,7 +391,10 @@ func renderedLinkProblem(current, base *url.URL, href string, aliases map[string
 	if err != nil {
 		return "invalid link"
 	}
-	target = current.ResolveReference(target)
+	return resolvedLinkProblem(current.ResolveReference(target), base, aliases, index)
+}
+
+func resolvedLinkProblem(target, base *url.URL, aliases map[string]string, index *siteIndex) string {
 	target, problem := resolveRenderedRedirect(target, base, aliases)
 	if problem != "" {
 		return problem

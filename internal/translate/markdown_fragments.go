@@ -12,7 +12,7 @@ func rewriteMarkdownFragments(file string, source, target []byte, reverse bool) 
 	if !bytes.Contains(target, []byte("#")) {
 		return target, nil
 	}
-	renderer := content.NewRenderer()
+	renderer := content.NewStructureRenderer()
 	// Only headings are used here. Localized component labels render as note
 	// paragraphs and disclosure summaries, not headings; use the neutral locale
 	// for both documents, including normalization without language metadata.
