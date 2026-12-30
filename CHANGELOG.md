@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.0.41 — 2026-12-30
+
+### Fixed
+
+- "Last updated" comes from each page's last Git commit instead of the time its file was written, so a build from a fresh checkout no longer shows every page as updated that day. Untracked and modified files, projects outside Git and shallow clones keep the filesystem time; a shallow clone prints a notice.
+
 ## v1.0.40 — 2026-12-30
 
 ### Performance

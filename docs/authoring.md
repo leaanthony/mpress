@@ -114,6 +114,22 @@ The MCP endpoint does not accept the token in its URL. Send the same token on
 every request using the `Authorization` header. Restarting `mpress dev` creates
 a new token unless you supply a stable token with `mpress dev --token VALUE`.
 
+## Last updated dates
+
+Each page shows when its source file last changed. In a Git repository that is
+the committer date of the file's last commit, so a fresh checkout shows the same
+dates as your own. A translation has the date of its own file. A file that is
+untracked or has uncommitted changes uses the filesystem time, as does every file
+outside a repository.
+
+Build servers often fetch only the newest commit. M-Press then has no history to
+read: it prints a notice and uses filesystem times. Fetch the history before the
+build, without the file contents it does not need:
+
+```sh
+git fetch --unshallow --filter=blob:none
+```
+
 ## Frontmatter
 
 ```yaml
