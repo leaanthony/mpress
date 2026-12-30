@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v1.0.42 — 2026-12-31
+
+### Fixed
+
+- Every page now states the size of its PNG, GIF and WebP pictures, not only pages with PAIR screenshots, so the text no longer moves when a picture arrives. Pictures on other pages load as before.
+- Admonition titles have enough contrast against their background in the light and dark themes. They are now the admonition colour mixed with the text colour.
+
 ## v1.0.41 — 2026-12-30
 
 ### Fixed

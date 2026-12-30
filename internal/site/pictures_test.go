@@ -136,11 +136,13 @@ func TestPairPagesFollowAChangedPicture(t *testing.T) {
 	expectPictures(t, buildPicturePage(t, root, ""), `<canvas width="500" height="100">Window</canvas>`)
 }
 
-func TestPagesWithoutPairKeepTheirPictures(t *testing.T) {
+// Without PAIR files a page only gets the sizes. Its pictures load as before.
+func TestPagesWithoutPairKeepSpaceForPictures(t *testing.T) {
 	root := pictureSite(t)
 	writeFixture(t, root, "content/index.md", "# Home\n\n![One](/images/window.png)\n\n![Two](/images/window.png)\n")
 	expectPictures(t, buildPicturePage(t, root, ""),
-		`<img src="/images/window.png" alt="One">`, `<img src="/images/window.png" alt="Two">`)
+		`<img width="640" height="360" src="/images/window.png" alt="One">`,
+		`<img width="640" height="360" src="/images/window.png" alt="Two">`)
 }
 
 // Pictures that M-Press can't measure, or that the author has arranged some other
