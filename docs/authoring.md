@@ -276,8 +276,8 @@ others load when the reader comes near them. M-Press writes the size of each
 picture into the page. The text does not move when a picture arrives, and links
 to a section stay exact.
 
-These rules also apply to the PNG, GIF, and WebP pictures on such a page. M-Press
-does not change a picture if it cannot read the size, or if your HTML gives the
+The same applies to the PNG, GIF, and WebP pictures on such a page. Every other
+page gets their sizes too, and its pictures load as before. M-Press does not change a picture if it cannot read the size, or if your HTML gives the
 picture a class, a style, or a size. On a landing page, the rules apply only to
 PAIR screenshots.
 

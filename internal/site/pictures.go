@@ -17,10 +17,11 @@ import (
 	"golang.org/x/net/html"
 )
 
-// pagePictures prepares the pictures of pages that show PAIR files. Such a page
-// can have a hundred of them, and each one takes the reader's browser time to
-// unpack. So only the first loads with the page. The others wait until the reader
-// comes near them.
+// pagePictures prepares the pictures of a page. A browser that knows a picture's
+// size keeps space for it, so the text does not move when the picture arrives.
+// A page with PAIR files can have a hundred pictures, and each one takes the
+// reader's browser time to unpack. So only the first picture of such a page loads
+// with it. The others wait until the reader comes near them.
 //
 // A link to a section would miss it if pictures above it grew after the jump. So
 // a picture waits only if M-Press knows its size and has written it into the page.
@@ -38,6 +39,7 @@ func (p *pagePictures) prepare(body, page string, article bool) string {
 	var out strings.Builder
 	offset, last := 0, 0
 	first, inPicture := true, false
+	later := strings.Contains(body, "<pair-image") // see pagePictures
 	for {
 		kind := z.Next()
 		if kind == html.ErrorToken {
@@ -56,7 +58,7 @@ func (p *pagePictures) prepare(body, page string, article bool) string {
 		if kind == html.EndTagToken || !isPair && string(tag) != "img" {
 			continue
 		}
-		wait := !first
+		wait := later && !first
 		first = false
 		// Keep the tag as it was written. Additions go after its name.
 		name := body[start : start+1+len(tag)]

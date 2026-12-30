@@ -634,7 +634,7 @@ code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
 .mpress-admonition.important, .mpress-admonition-important { --notice: var(--warning); }
 .mpress-admonition.danger, .mpress-admonition-danger { --notice: var(--danger); }
 .mpress-container > .mpress-admonition { min-height: 100%; margin: 0; }
-.mpress-admonition > strong { display: block; margin-bottom: .2rem; color: var(--notice); font-size: .79rem; letter-spacing: .07em; text-transform: uppercase; }
+.mpress-admonition > strong { display: block; margin-bottom: .2rem; color: color-mix(in srgb, var(--notice) 65%, var(--text)); font-size: .79rem; letter-spacing: .07em; text-transform: uppercase; }
 .mpress-admonition > :last-child { margin-bottom: 0; }
 .mpress-tabs { display: block; margin: var(--component-space) 0; }
 .mpress-tabs [role="tablist"] { display: flex; gap: 1.25rem; padding: 0; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; font-weight: 600; max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
@@ -753,7 +753,7 @@ html:not(.js) :is(.mpress-tabs, .mpress-preview-tabs) > [role="tabpanel"]::befor
 .mpress-copy:hover { border-color: var(--code-copy); color: var(--code-copy-hover); }
 .mpress-copy.is-copied, .mpress-copy.is-copied:hover, .mpress-terminal .mpress-copy.is-copied:hover { border-color: color-mix(in srgb, #22c981 55%, var(--code-copy-border)); color: #22c981; }
 
-.mpress-admonition-titlebar { display: flex; align-items: center; gap: .5rem; margin: 0 0 .35rem; color: var(--notice); font-size: .79rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+.mpress-admonition-titlebar { display: flex; align-items: center; gap: .5rem; margin: 0 0 .35rem; color: color-mix(in srgb, var(--notice) 65%, var(--text)); font-size: .79rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .mpress-admonition-body > :first-child { margin-top: 0; }
 .mpress-admonition-body > :last-child { margin-bottom: 0; }
 .mpress-details { margin: var(--component-space) 0; border: 1px solid var(--border); border-radius: var(--component-radius); background: var(--surface); }

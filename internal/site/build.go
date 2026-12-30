@@ -420,7 +420,7 @@ func Build(projectDir string, opts BuildOptions) (result BuildResult, buildErr e
 				return "", templateData{}, localizeErr
 			}
 			localizedPage.HTML = localizedHTML
-			if page.HasPair {
+			if page.HasPair || strings.Contains(localizedHTML, "<img") {
 				localizedPage.HTML = pictures.prepare(localizedHTML, pageOut, page.Layout != "landing")
 			}
 			data.Page = &localizedPage
