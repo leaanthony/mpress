@@ -49,6 +49,9 @@ type parseJob struct {
 	sourcePath string
 	override   bool
 	source     string
+	// committed is when the file last changed in Git. It is zero when the
+	// filesystem time is the better answer.
+	committed time.Time
 }
 
 type parseResult struct {
@@ -194,6 +197,7 @@ func (c *parseCache) decode(data []byte) (entry parseCacheEntry, err error) {
 }
 
 func parseDiscoveredPages(projectDir, contentDir string, cfg config.Config, discovered map[string][]string, opts BuildOptions) []parseResult {
+	dates := gitDates(contentDir)
 	var jobs []parseJob
 	for _, lang := range cfg.Site.Languages {
 		for _, rel := range discovered[lang] {
@@ -202,11 +206,13 @@ func parseDiscoveredPages(projectDir, contentDir string, cfg config.Config, disc
 				overrideKey = filepath.ToSlash(filepath.Join(lang, rel))
 			}
 			source, overridden := opts.SourceOverrides[overrideKey]
+			sourcePath := content.SourcePath(contentDir, lang, cfg.Site.DefaultLanguage, rel)
 			jobs = append(jobs, parseJob{
 				index:      len(jobs),
 				lang:       lang,
 				rel:        rel,
-				sourcePath: content.SourcePath(contentDir, lang, cfg.Site.DefaultLanguage, rel),
+				sourcePath: sourcePath,
+				committed:  dates.of(sourcePath),
 				override:   overridden,
 				source:     source,
 			})
@@ -320,6 +326,9 @@ func parseOne(files *projectfs.FS, renderer *content.Renderer, cache *parseCache
 	if err != nil {
 		result.err = err
 		return result
+	}
+	if !job.committed.IsZero() {
+		modified = job.committed
 	}
 	key := ""
 	if cache != nil {
