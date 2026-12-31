@@ -7,7 +7,7 @@
   --mp-muted: #9aa8bb;
   --mp-faint: #8290a3;
   --mp-accent: #5278ff;
-  --mp-accent-text: #91a9ff;
+  --mp-accent-text: color-mix(in srgb, var(--mp-accent) 35%, var(--mp-text));
   --mp-accent-fill: var(--mp-accent);
   --mp-success: #35c77a;
   --mp-danger: #ed6673;
@@ -37,7 +37,6 @@
   --mp-muted: var(--muted, #626a78);
   --mp-faint: color-mix(in srgb, var(--mp-muted) 82%, var(--mp-text));
   --mp-accent: var(--accent, #5278ff);
-  --mp-accent-text: var(--accent-text, color-mix(in srgb, var(--mp-accent) 45%, #000));
   --mp-success: var(--success, #147a70);
   --mp-danger: var(--danger, #b94c59);
   --mp-warning: var(--warning, #936b2d);
@@ -704,7 +703,7 @@ button { color: inherit; }
 .toast.error { border-color: #783943; color: #ffb9c0; }
 :host([data-theme="light"]) .toast.error { color: var(--mp-error); }
 
-:host([data-mpress-workspace]) { --mp-bg: var(--bg, #0b111b); --mp-surface: var(--surface, #111a27); --mp-surface-2: var(--panel, #172231); --mp-border: var(--border, #2a3749); --mp-text: var(--text, #eef3fa); --mp-muted: var(--muted, #9aa8bb); --mp-faint: color-mix(in srgb, var(--mp-muted) 86%, transparent); --mp-accent: var(--accent, #5278ff); --mp-accent-text: var(--accent-text, #91a9ff); position: fixed; inset: var(--mp-workspace-top, 58px) 0 0; display: block; pointer-events: none; color-scheme: inherit; }
+:host([data-mpress-workspace]) { --mp-bg: var(--bg, #0b111b); --mp-surface: var(--surface, #111a27); --mp-surface-2: var(--panel, #172231); --mp-border: var(--border, #2a3749); --mp-text: var(--text, #eef3fa); --mp-muted: var(--muted, #9aa8bb); --mp-faint: color-mix(in srgb, var(--mp-muted) 86%, transparent); --mp-accent: var(--accent, #5278ff); position: fixed; inset: var(--mp-workspace-top, 58px) 0 0; display: block; pointer-events: none; color-scheme: inherit; }
 :host([data-mpress-workspace][data-theme="light"]) { --mp-faint: color-mix(in srgb, var(--mp-muted) 82%, var(--mp-text)); }
 :host([data-mpress-workspace]) .devbar { position: fixed; z-index: 5; right: 0; bottom: 0; left: 0; }
 :host([data-mpress-workspace]) .launcher { cursor: pointer; }

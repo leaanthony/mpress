@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v1.0.45 — 2026-12-31
+
+### Fixed
+
+- Small headings, links and icons in development mode follow the colours that a project sets for development mode in its own stylesheet. In v1.0.44, they had a colour of the site instead. They were nearly invisible when a project kept development mode dark on a light site.
+
 ## v1.0.44 — 2026-12-31
 
 ### Fixed
