@@ -13,7 +13,8 @@ var (
 	styleRule      = regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`)
 	literalColour  = regexp.MustCompile(`#[0-9a-fA-F]{3,6}\b|rgba?\([^)]*\)|\b(?:white|black)\b`)
 	colourProperty = regexp.MustCompile(`^(?:background(?:-color|-image)?|color)$`)
-	devbarToken    = regexp.MustCompile(`(--mp-[a-z0-9-]+)\s*:`)
+	devbarToken    = regexp.MustCompile(`(--mp-[a-z0-9-]+)\s*:\s*([^;]+);`)
+	accentFill     = regexp.MustCompile(`--mp-accent-fill: color\(from var\(--mp-accent\) xyz calc\(x \* min\(1, ([0-9.]+) / y\)\) min\(y, ([0-9.]+)\) calc\(z \* min\(1, ([0-9.]+) / y\)\)\);`)
 )
 
 // The light theme gives development mode dark text. A rule that sets its own dark
@@ -75,19 +76,59 @@ func TestDevelopmentStylesCanBeReadInTheLightTheme(t *testing.T) {
 		}
 	}
 
-	tokens := map[string][]string{}
+	tokens := map[string]map[string]string{":host": {}, light: {}}
 	for _, rule := range styleRule.FindAllStringSubmatch(devbarCSS, -1) {
 		for _, match := range devbarToken.FindAllStringSubmatch(rule[2], -1) {
-			selector := strings.TrimSpace(rule[1])
-			tokens[selector] = append(tokens[selector], match[1])
+			if values := tokens[strings.TrimSpace(rule[1])]; values != nil {
+				values[match[1]] = match[2]
+			}
 		}
 	}
 	if len(tokens[":host"]) == 0 {
 		t.Fatal("found no colour tokens at the top of devbar.css")
 	}
-	for _, token := range tokens[":host"] {
-		if !slices.Contains(tokens[light], token) {
+	for token, value := range tokens[":host"] {
+		if tokens[light][token] == "" && literalColour.MatchString(value) {
 			t.Errorf("%s has no value for the light theme", token)
+		}
+	}
+}
+
+// Each project chooses its own accent colour, so the colour can be too light behind white text
+// and too light or too dark for text. Text, icons and buttons need the tokens that are made
+// from it.
+func TestDevelopmentStylesCanBeReadWithEveryAccentColour(t *testing.T) {
+	placeholders := false
+	for _, rule := range styleRule.FindAllStringSubmatch(devbarCSS, -1) {
+		selector := strings.Join(strings.Fields(rule[1]), " ")
+		style := map[string]string{}
+		for _, text := range strings.Split(rule[2], ";") {
+			property, value, _ := strings.Cut(strings.TrimSpace(text), ":")
+			style[property] = strings.TrimSpace(value)
+		}
+		if strings.Contains(style["color"], "var(--mp-accent)") {
+			t.Errorf("%s has text or an icon in the accent colour, not in --mp-accent-text", selector)
+		}
+		if style["background"] == "var(--mp-accent)" && style["color"] != "" {
+			t.Errorf("%s has text on the accent colour, not on --mp-accent-fill", selector)
+		}
+		placeholders = placeholders || selector == "::placeholder" && style["color"] == "var(--mp-faint)" && style["opacity"] == "1"
+	}
+	if !placeholders {
+		t.Error("the hints in empty fields have the default colour of the browser")
+	}
+
+	limits := accentFill.FindStringSubmatch(devbarCSS)
+	if limits == nil {
+		t.Fatal("no rule makes --mp-accent-fill darker than an accent colour that is too light")
+	}
+	for _, text := range limits[1:] {
+		limit, err := strconv.ParseFloat(text, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if contrast := 1.05 / (limit + .05); contrast < 4.5 {
+			t.Errorf("white text on --mp-accent-fill can have a contrast of %.2f, less than 4.5", contrast)
 		}
 	}
 }

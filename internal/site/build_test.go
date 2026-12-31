@@ -788,6 +788,7 @@ func TestDefaultThemeKeepsTheProjectEditorNavigationCompact(t *testing.T) {
 		`body.mpress-workspace-document .mpress-workspace-group-toggle[aria-expanded="false"] .lucide { transform: rotate(-90deg); }`,
 		`body.mpress-workspace-document .mpress-workspace-group-links { display: grid;`,
 		`body.mpress-workspace-document .mpress-workspace-sidebar .mpress-workspace-link.active { background: var(--accent); color: #fff;`,
+		`body.mpress-workspace-document .mpress-workspace-sidebar .mpress-workspace-link.active { background: color(from var(--accent) xyz calc(x * min(1, .18 / y)) min(y, .18) calc(z * min(1, .18 / y)));`,
 	} {
 		if !strings.Contains(defaultThemeCSS, want) {
 			t.Fatalf("compact project editor navigation rule is missing %q", want)

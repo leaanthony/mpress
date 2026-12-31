@@ -2,9 +2,12 @@
 
 ## Unreleased
 
+## v1.0.44 — 2026-12-31
+
 ### Fixed
 
 - In the blog post editor, each code block has its own copy button inside the block. Before, the buttons of all code blocks were on top of each other over the toolbar, so a click always copied the last block. The button shows one icon, and a check mark after a click.
+- Development mode can be read with every accent colour, in the light and the dark theme. When the accent colour of a project is too light for white text, the primary buttons and the active tool in the project editor have a darker background. Small headings, links, icons and the marks for required fields use the accent text colour of the site. Hints in empty fields have more contrast. Published sites do not change.
 
 ## v1.0.43 — 2026-12-31
 
