@@ -20,9 +20,9 @@ docs/tutorials/dev-mode.md on a new project from `mpress init`, in that order. B
 themes show the same page state: change only the browser's colour scheme between the
 two captures, and do not reload. The window is 1040 pixels wide at a device scale of 2.
 Its height is 830 for guide, 860 for editor, 440 for checks, and 680 for settings, page
-and phone. The checks window ends above the timing panel, which is hard to read in the
-light theme of v1.0.41. The bar picture is a capture of the development bar alone, in a
-window 760 pixels wide. No picture is edited or recreated.
+and phone. The checks window ends above the timing panel, because the light theme did not
+show that panel clearly before v1.0.43. The bar picture is a capture of the development
+bar alone, in a window 760 pixels wide. No picture is edited or recreated.
 
 To refresh them, save each picture as NAME.light.png and NAME.dark.png. Check that no
 picture shows a local path. Then pack all of them into one file:
