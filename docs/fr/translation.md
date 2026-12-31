@@ -192,9 +192,10 @@ vide, et le dépôt cloné doit contenir `mpress.yaml`.
 Utilisez `--scope missing` pour combler uniquement les lacunes. Utilisez `--scope all --force` seulement quand vous
 prévoyez de remplacer le texte généré par machine existant et les conflits manuels.
 
-Vous pouvez exécuter le même flux de travail depuis le **élément Translations** dans la barre de développement
-Commencez par le résultat dont vous avez besoin : ajoutez une langue, traduisez la page actuelle
-page, mettez à jour une langue complète ou marquez la page actuelle comme relue. M-Press
+Vous pouvez exécuter le même flux de travail depuis l'élément **Translations** dans l'éditeur de projet.
+Si le site n'a qu'une seule langue, ajoutez-en d'abord une deuxième sous **Languages**.
+Commencez ensuite par le résultat dont vous avez besoin : ajoutez une langue, traduisez la page
+actuelle, mettez à jour une langue complète ou marquez la page actuelle comme relue. M-Press
 affiche ensuite la cible, la portée, les pages concernées et la politique de conflits avant
 d'écrire le contenu. Les écritures à distance requièrent le jeton d'authoring du serveur de développement.
 

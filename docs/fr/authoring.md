@@ -10,14 +10,16 @@ identifiants de titre.
 
 ## Flux de développement
 
-Exécutez `mpress dev` et ouvrez le site généré. Une barre réservée au développement apparaît en
-bas de chaque page. Utilisez son menu M-Press pour modifier la configuration courante,
-exécuter les vérifications de publication, créer un déploiement ou redémarrer le guide du projet.
+Exécutez `mpress dev` et ouvrez le site généré. Une barre de développement apparaît en
+bas de chaque page. Son bouton **M** ouvre l'éditeur de projet. Utilisez l'éditeur de projet
+pour modifier la configuration, exécuter les vérifications de publication, publier le site
+ou rouvrir le guide du projet. Pour essayer chaque outil une fois, suivez
+[Travailler en mode développement](/tutorials/dev-mode/).
 
-La première action d'édition ouvre **Setup** lorsque le projet en cours n'est pas sur une
-branche de travail. Continuez sur le checkout actuel, clonez un dépôt, ou créez et
-clonez un fork GitHub. M-Press crée une branche de travail avant d'ouvrir les outils d'édition.
-outils.
+Lorsque vous commencez avec `mpress contribute`, la première action d'édition ouvre **Setup**
+si le checkout n'est pas sur une branche de travail. Continuez sur le checkout actuel, clonez
+un dépôt, ou créez et clonez un fork GitHub. M-Press crée une branche de travail avant d'ouvrir
+les outils d'édition.
 
 Pour le flux le plus court avec un dépôt existant, clonez-le et démarrez-le avec une seule commande CLI
 commande:
@@ -38,19 +40,36 @@ donne au lecteur une commande unique qui télécharge M-Press et exécute
 prépare une branche locale, ouvre la page correspondante et demande ce que le lecteur souhaite
 améliorer. Voir [Contribuer depuis une page publiée](/how-to/enable-site-contributions/).
 
-La configuration s'ouvre dans un panneau vitré déplaçable sur bureau et dans une feuille contenue
-sur mobile. La page reste visible et défilable derrière. Le titre du site, le schéma de couleur,
-la couleur d'accent et la couleur au survol se mettent à jour lorsque vous modifiez leurs champs.
-La fermeture du panneau restaure les valeurs non enregistrées. L'enregistrement valide `mpress.yaml`,
-reconstruit le site et conserve les nouvelles valeurs.
+L'éditeur de projet s'ouvre dans sa propre page. **Back to site** revient à la page que vous
+lisiez. Le titre du site, le schéma de couleur, la couleur d'accent et la couleur au survol se
+mettent à jour lorsque vous modifiez leurs champs. Si vous partez sans enregistrer, les valeurs
+précédentes reviennent. L'enregistrement valide `mpress.yaml`, reconstruit le site et conserve
+les nouvelles valeurs.
 
 Éditez le Markdown dans votre éditeur de texte habituel. M-Press surveille les fichiers du projet, reconstruit
 le site et recharge le navigateur après un changement réussi. La barre de développement
 et les endpoints d'écriture ne sont pas inclus dans `mpress build` la sortie.
 
+## Écrire dans le navigateur
+
+L'éditeur de projet affiche les outils de blog lorsque `content/blog` contient un article.
+Sélectionnez **Posts** et ouvrez un article de blog. Utilisez **Write**
+pour l'édition visuelle ou **Markdown** pour la source. Les deux éditeurs acceptent les fichiers
+image déposés et les captures d'écran collées. L'outil d'image offre le même flux lorsque vous
+préférez choisir un fichier.
+
+Déposez une image pour l'utiliser dans tous les schémas de couleur. Déposez deux images dont les
+noms de fichier contiennent `light` et `dark` pour créer une paire qui suit le thème. M-Press vous
+laisse confirmer la description, le cadrage, la position, la luminosité et le nom de fichier de
+l'image avant d'enregistrer les fichiers sous `static/images/`.
+
+L'éditeur enregistre une image Markdown ordinaire pour un seul fichier. Il enregistre la forme
+native `@image` pour une paire claire et sombre. Vous pouvez passer de **Write** à **Markdown**
+sans perdre cette source.
+
 ## Tester une page avec Lighthouse
 
-Ouvrez le menu M-Press et sélectionnez **Lighthouse audit**. M-Press teste la page
+Ouvrez l'éditeur de projet et sélectionnez **Lighthouse audit**. M-Press teste la page
 ouverte dans le navigateur et affiche des scores pour les performances, l'accessibilité,
 les bonnes pratiques et le SEO. Vous pouvez utiliser le profil de test mobile ou desktop.
 
@@ -98,6 +117,21 @@ changement réussi.
 L'endpoint MCP n'accepte pas le token dans son URL. Envoyez le même token sur
 chaque requête en utilisant l'en-tête `Authorization` header. Le redémarrage de `mpress dev` crée
 un nouveau token sauf si vous fournissez un token stable avec `mpress dev --token VALUE`.
+
+## Dates de dernière modification
+
+Chaque page affiche la date de la dernière modification de son fichier source. Dans un dépôt Git,
+cette date est celle du dernier commit du fichier. Un nouveau checkout affiche donc les mêmes dates
+que le vôtre. Une traduction a la date de son propre fichier. Un fichier non suivi ou avec des
+modifications non validées utilise la date du système de fichiers, comme tout fichier hors d'un dépôt.
+
+Les serveurs de build ne récupèrent souvent que le commit le plus récent. M-Press n'a alors aucun
+historique à lire : il affiche un avis et utilise les dates du système de fichiers. Récupérez
+l'historique avant le build, sans le contenu des fichiers dont il n'a pas besoin :
+
+```sh
+git fetch --unshallow --filter=blob:none
+```
 
 ## Frontmatter
 

@@ -48,6 +48,9 @@ my-docs/
 Edit `content/index.md` and save it. The development server rebuilds the site
 and refreshes connected browser tabs.
 
+To learn the project guide, the development bar, the project editor, and the
+checks, follow [Work in development mode](/tutorials/dev-mode/).
+
 ## Build for release
 
 ```sh

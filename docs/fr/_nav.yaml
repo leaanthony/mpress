@@ -4,6 +4,8 @@
   items:
     - label: Créer votre premier site
       link: /tutorials/first-site/
+    - label: Travailler en mode développement
+      link: /tutorials/dev-mode/
 - label: Guides pratiques
   items:
     - label: Page d'accueil Markdown

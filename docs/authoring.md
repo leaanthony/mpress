@@ -10,14 +10,16 @@ heading IDs.
 
 ## Development workflow
 
-Run `mpress dev` and open the generated site. A development-only bar appears at
-the bottom of every page. Use its M-Press menu to change common configuration,
-run release checks, create a deployment, or restart the project guide.
+Run `mpress dev` and open the generated site. A development bar appears at the
+bottom of every page. Its **M** button opens the project editor. Use the project
+editor to change the configuration, run release checks, publish the site, or open
+the project guide again. To try each tool once, follow
+[Work in development mode](/tutorials/dev-mode/).
 
-The first editing action opens **Setup** when the current project is not on a
-work branch. Continue in the current checkout, clone a repository, or create and
-clone a GitHub fork. M-Press creates a work branch before it opens the editing
-tools.
+When you start with `mpress contribute`, the first editing action opens **Setup**
+if the checkout is not on a work branch. Continue in the current checkout, clone a
+repository, or create and clone a GitHub fork. M-Press creates a work branch before
+it opens the editing tools.
 
 For the shortest existing-repository workflow, clone and start it from one CLI
 command:
@@ -38,11 +40,10 @@ action gives the reader one command that downloads M-Press and runs
 prepares a local branch, opens the matching page, and asks what the reader wants
 to improve. See [Contribute from a published page](/how-to/enable-site-contributions/).
 
-Configuration opens in a draggable glass panel on desktop and a contained sheet
-on mobile. The page stays visible and scrollable behind it. Site title, colour
-scheme, accent colour, and hover colour update as you change their fields.
-Closing the panel restores unsaved values. Saving validates `mpress.yaml`,
-rebuilds the site, and keeps the new values.
+The project editor opens as a page of its own. **Back to site** returns to the page
+that you were reading. Site title, colour scheme, accent colour, and hover colour
+update as you change their fields. If you leave without saving, the earlier values
+return. Saving validates `mpress.yaml`, rebuilds the site, and keeps the new values.
 
 Edit Markdown in your normal text editor. M-Press watches project files, rebuilds
 the site, and reloads the browser after a successful change. The development bar
@@ -50,9 +51,10 @@ and write endpoints are not included in `mpress build` output.
 
 ## Write in the browser
 
-Open **Blog**, select a post, and use **Write** for visual editing or **Markdown**
-for the source. Both editors accept dropped image files and pasted screenshots.
-The image tool provides the same workflow when you prefer to choose a file.
+The project editor shows the blog tools when `content/blog` contains a post. Select
+**Posts** and open a blog post. Use **Write** for visual editing or **Markdown** for
+the source. Both editors accept dropped image files and pasted screenshots. The image
+tool provides the same workflow when you prefer to choose a file.
 
 Drop one image to use it in every colour scheme. Drop two images whose filenames
 contain `light` and `dark` to create a theme-aware pair. M-Press lets you confirm
@@ -65,7 +67,7 @@ The editor saves an ordinary Markdown image for one file. It saves the native
 
 ## Test a page with Lighthouse
 
-Open the M-Press menu and select **Lighthouse audit**. M-Press tests the page
+Open the project editor and select **Lighthouse audit**. M-Press tests the page
 that is open in the browser and reports scores for performance, accessibility,
 best practices, and SEO. You can use the mobile or desktop test profile.
 

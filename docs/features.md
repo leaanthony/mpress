@@ -134,15 +134,16 @@ docs/ — Source language
 @column{variant=story-copy}
 ## The development server is your control room.
 
-Edit content with fast rebuilds and browser refresh. Use the project workspace to configure the complete YAML file, run checks, inspect timings, audit Lighthouse scores, export a ZIP, translate content, create versions, and deploy.
+Edit content with fast rebuilds and browser refresh. Use the project editor to configure the complete YAML file, run checks, inspect timings, audit Lighthouse scores, export a ZIP, translate content, create versions, and deploy.
 
 Strict builds catch duplicate routes, unsupported MDX, broken links, missing assets, and invalid configuration before release.
 
+@button[Work in development mode](/tutorials/dev-mode/){secondary}
 @button[See why builds are fast](/explanation/performance/){secondary}
 @end
 
-@column{variant=story-visual}
-@image{light="/images/mpress-config-light.png" dark="/images/mpress-config-dark.png" alt="M-Press project settings with structured controls for the complete site configuration"}
+@column{variant=story-visual|class="mp-home-story-image mp-home-config-screenshot"}
+@image{src="/images/dev-mode.pair" name="editor" alt="The M-Press project editor with the site details open and the list of settings and tools at the side" expand}
 @end
 @end
 @end
@@ -154,7 +155,7 @@ Strict builds catch duplicate routes, unsupported MDX, broken links, missing ass
 
 The production result is HTML, CSS, JavaScript, JSON, and assets. Serve it from any static host. No M-Press process, application server, model provider, or database is needed after the build.
 
-Export a production ZIP, deploy from the project workspace, or run the same deterministic command in CI.
+Export a production ZIP, deploy from the project editor, or run the same deterministic command in CI.
 
 @button[Choose a deployment path](/deployment/){primary}
 @end

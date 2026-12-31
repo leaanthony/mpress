@@ -96,10 +96,11 @@ Augmenter le contraste, souligner les liens et choisir un profil de couleur.
 
 Configurez le YAML complet, lancez les vérifications, consultez les temps de build, exécutez les audits Lighthouse, exportez un ZIP, traduisez, créez des versions et déployez.
 
+@button[Travailler en mode développement](/tutorials/dev-mode/){secondary}
 @button[Comprendre les performances](/explanation/performance/){secondary}
 @end
-@column{variant=story-visual}
-@image{light="/images/mpress-config-light.png" dark="/images/mpress-config-dark.png" alt="Configuration structurée d'un projet M-Press"}
+@column{variant=story-visual|class="mp-home-story-image mp-home-config-screenshot"}
+@image{src="/images/dev-mode.pair" name="editor" alt="L'éditeur de projet M-Press avec les détails du site ouverts et la liste des réglages et des outils sur le côté" expand}
 @end
 @end
 @end

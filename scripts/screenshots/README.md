@@ -13,3 +13,18 @@ button, and capture the browser. For a constrained viewport, embed the same
 local page in a borderless iframe with the dimensions above and crop only its
 bounds. Open Accessibility settings in the taller viewport before capturing it.
 Keep all of the Reading panel visible, including Bionic reading and Reset settings.
+
+Development mode: static/images/dev-mode.pair holds seven pictures in light and dark,
+captured in Chrome from M-Press v1.0.41 on 2026-12-31. They follow the steps in
+docs/tutorials/dev-mode.md on a new project from `mpress init`, in that order. Both
+themes show the same page state: change only the browser's colour scheme between the
+two captures, and do not reload. The window is 1040 pixels wide at a device scale of 2.
+Its height is 830 for guide, 860 for editor, 440 for checks, and 680 for settings, page
+and phone. The checks window ends above the timing panel, which is hard to read in the
+light theme of v1.0.41. The bar picture is a capture of the development bar alone, in a
+window 760 pixels wide. No picture is edited or recreated.
+
+To refresh them, save each picture as NAME.light.png and NAME.dark.png. Check that no
+picture shows a local path. Then pack all of them into one file:
+
+    pair pack -o static/images/dev-mode.pair *.light.png *.dark.png

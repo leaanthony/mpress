@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- [Work in development mode](docs/tutorials/dev-mode.md), a tutorial in English and French with light and dark screenshots. It starts with a list of what development mode can do, and covers the project guide, live reload, the development bar, screen previews, the project editor, and the checks.
+
+### Fixed
+
+- The home page and the features page of the documentation show the project editor in the light theme. The light screenshot showed only the list of tools, with an empty area beside it.
+- The documentation describes the project editor where it still named the earlier M-Press menu and settings panel.
+
 ## v1.0.42 — 2026-12-31
 
 ### Fixed

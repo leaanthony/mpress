@@ -4,6 +4,8 @@
   items:
     - label: Build your first site
       link: /tutorials/first-site/
+    - label: Work in development mode
+      link: /tutorials/dev-mode/
 - label: How-to guides
   items:
     - label: Markdown landing page

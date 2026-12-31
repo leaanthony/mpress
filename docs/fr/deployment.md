@@ -57,10 +57,10 @@ Les previews Netlify sont des déploiements atomiques en brouillon. Ils ne rempl
 site. Les tokens Netlify restent dans l'environnement et ne sont jamais écrits dans
 `mpress.yaml`.
 
-En développement, sélectionnez **Déployer** depuis le menu M-Press en bas du
-site généré. Choisissez Cloudflare Pages ou Netlify. Le formulaire modifie la même
-configuration et exécute les mêmes vérifications de publication que la ligne de commande. Il n'
-écrit un token d'API dans le projet.
+En mode développement, ouvrez l'éditeur de projet et sélectionnez **Publish**. Choisissez
+Cloudflare Pages ou Netlify. Le formulaire modifie la même configuration et exécute les mêmes
+vérifications de publication que la ligne de commande. Il n'écrit jamais de token d'API dans
+le projet.
 
 Le déploiement intégré publie les fichiers ordinaires du répertoire de sortie.
 Les liens symboliques et les fichiers spéciaux dans ce répertoire sont refusés.

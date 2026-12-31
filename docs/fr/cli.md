@@ -44,9 +44,9 @@ mpress dev \
   --branch docs/add-french
 ```
 
-Ouvrez l'URL affichée et utilisez **Translations** dans la barre de développement. La
-les outils d'édition reconnaissent la branche préparée, donc ils ne vous demandent pas de préparer
-le référentiel une seconde fois.
+Ouvrez l'URL affichée. Dans l'éditeur de projet, ajoutez la langue sous **Languages**.
+Utilisez ensuite **Translations** pour traduire les pages. Les outils d'édition reconnaissent
+la branche préparée, donc ils ne vous demandent pas de préparer le référentiel une seconde fois.
 
 Démarrez à partir d'une page M-Press publiée lorsque le site a activé les contributions :
 

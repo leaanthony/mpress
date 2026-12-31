@@ -57,8 +57,8 @@ Netlify previews are draft atomic deploys. They do not replace the published
 site. Netlify tokens stay in the environment and are never written to
 `mpress.yaml`.
 
-In development, select **Deploy** from the M-Press menu at the bottom of the
-generated site. Choose Cloudflare Pages or Netlify. The form edits the same
+In development mode, open the project editor and select **Publish**. Choose
+Cloudflare Pages or Netlify. The form edits the same
 configuration and runs the same release checks as the command line. It never
 writes an API token to the project.
 

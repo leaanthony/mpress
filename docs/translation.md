@@ -294,10 +294,11 @@ rebuild those segments from the protected source while retaining the other
 translations. A refinement that still damages protected content is rejected
 before the target file is replaced.
 
-You can run the same workflow from the **Translations** item in the development
-bar. Start with the outcome you need: add a language, translate the current
-page, update a complete language, or mark the current page as reviewed. M-Press
-then shows the target, scope, affected pages, and conflict policy before it
+You can run the same workflow from the **Translations** item in the project
+editor. If the site has only one language, first add a second one under
+**Languages**. Then start with the outcome you need: add a language, translate the
+current page, update a complete language, or mark the current page as reviewed.
+M-Press then shows the target, scope, affected pages, and conflict policy before it
 writes content. Remote writes require the development server authoring token.
 
 ## What M-Press protects

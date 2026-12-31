@@ -48,6 +48,9 @@ my-docs/
 Éditez `content/index.md` et enregistrez-le. Le serveur de développement reconstruit le site
 et rafraîchit les onglets de navigateur connectés.
 
+Pour apprendre à utiliser le guide du projet, la barre de développement, l'éditeur de projet
+et les vérifications, suivez [Travailler en mode développement](/tutorials/dev-mode/).
+
 ## Générer pour la publication
 
 ```sh

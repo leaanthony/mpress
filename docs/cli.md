@@ -53,9 +53,9 @@ mpress dev \
   --branch docs/add-french
 ```
 
-Open the printed URL and use **Translations** in the development bar. The
-editing tools recognise the prepared branch, so they do not ask you to prepare
-the repository a second time.
+Open the printed URL. In the project editor, add the language under **Languages**.
+Then use **Translations** to translate the pages. The editing tools recognise the
+prepared branch, so they do not ask you to prepare the repository a second time.
 
 Start from a published M-Press page when the site has enabled contributions:
 

@@ -21,6 +21,11 @@ mpress dev
 mpress build --strict
 ```
 
+`mpress dev` serves the site on your computer and reloads the browser after each
+change. It also adds a project guide, an editor for all settings, screen previews,
+and checks. To try them, follow
+[Work in development mode](docs/tutorials/dev-mode.md).
+
 ## Install and upgrade
 
 Download the archive for your OS and architecture and `checksums.txt` from the

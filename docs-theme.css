@@ -28,3 +28,15 @@
   width: min(100%, 340px);
   justify-self: center;
 }
+
+.mp-home-config-screenshot {
+  aspect-ratio: auto;
+}
+
+/* Screenshots of M-Press have the same colours as these pages. Show where they start. */
+.docs-page pair-image[src="/images/dev-mode.pair"] {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--component-radius);
+}

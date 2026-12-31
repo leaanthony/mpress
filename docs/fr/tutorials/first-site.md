@@ -30,7 +30,9 @@ cd product-docs
 mpress dev
 ```
 
-M-Press affiche l'adresse locale. Ouvrez cette adresse dans votre navigateur.
+M-Press affiche l'adresse locale. Ouvrez cette adresse dans votre navigateur. Un nouveau
+projet ouvre le guide du projet. Sélectionnez **Explore first** pour aller à la page
+d'accueil.
 
 Vous avez maintenant ce projet :
 
@@ -100,6 +102,7 @@ Vous avez construit et vérifié votre premier site M-Press.
 
 ## Continuer
 
+- [Travailler en mode développement](/tutorials/dev-mode/).
 - [Créer une page d'accueil personnalisée](/how-to/custom-landing-page/).
 - [Définir la navigation](/navigation/).
 - [Lire la référence de création de contenu](/authoring/).

@@ -210,7 +210,7 @@ Mae'r wefan ddatblygu'n dangos y gwaith sydd fel arfer wedi'i guddio ar draws sg
 @end
 
 @column{variant=story-visual|class="mp-home-story-image mp-home-config-screenshot"}
-@image{light="/images/mpress-config-light.png" dark="/images/mpress-config-dark.png" alt="The structured M-Press configuration editor in development mode" expand}
+@image{src="/images/dev-mode.pair" name="editor" alt="The M-Press project editor in development mode, with the site details open" expand}
 @end
 @end
 @end
