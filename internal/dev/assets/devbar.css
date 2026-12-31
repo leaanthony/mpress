@@ -378,7 +378,13 @@ button { color: inherit; }
 .markdown-preview .mpress-prompt { color: #62d2bf; user-select: none; }
 .markdown-preview .mpress-cmd { color: #f4f7fb; }
 .markdown-preview .mpress-output { color: #9daabd; font-style: italic; }
-.markdown-preview .mpress-copy { position: absolute; top: 4px; right: .55rem; min-height: 24px; padding: .2rem .45rem; border: 1px solid #3a4558; border-radius: 4px; background: transparent; color: #aeb8c9; cursor: pointer; font-size: .72rem; }
+.markdown-preview .mpress-codeframe-header { display: flex; min-height: 28px; align-items: center; gap: .7rem; }
+.markdown-preview .mpress-codeframe-language { color: var(--mp-muted); }
+.markdown-preview .mpress-copy { position: absolute; top: 4px; right: .55rem; display: grid; width: 26px; height: 24px; padding: 0; place-items: center; border: 1px solid #3a4558; border-radius: 4px; background: transparent; color: #aeb8c9; cursor: pointer; }
+.markdown-preview .mpress-codeframe-header > .mpress-copy { position: static; margin-left: auto; }
+.markdown-preview .mpress-copy .lucide { width: 15px; height: 15px; }
+.markdown-preview .mpress-copy .lucide-check, .markdown-preview .mpress-copy.is-copied .lucide-copy { display: none; }
+.markdown-preview .mpress-copy.is-copied .lucide-check { display: block; }
 .markdown-preview .mpress-copy:hover, .markdown-preview .mpress-copy:focus-visible { border-color: #70809a; color: #fff; outline: 0; }
 :host([data-theme="light"]) .markdown-preview .mpress-codeframe .mpress-copy { border-color: var(--mp-border); color: var(--mp-muted); }
 :host([data-theme="light"]) .markdown-preview .mpress-codeframe .mpress-copy:hover, :host([data-theme="light"]) .markdown-preview .mpress-codeframe .mpress-copy:focus-visible { color: var(--mp-text); }
@@ -432,7 +438,7 @@ button { color: inherit; }
 .content-image-error { margin: -4px 0 0; color: var(--mp-error); font-size: 12px; }
 .content-image-error[hidden] { display: none; }
 .error-copy { color: var(--mp-error)!important; }
-.visually-hidden { position: absolute!important; width: 1px!important; height: 1px!important; padding: 0!important; overflow: hidden!important; clip: rect(0 0 0 0)!important; clip-path: inset(50%)!important; white-space: nowrap!important; }
+.visually-hidden, .sr-only { position: absolute!important; width: 1px!important; height: 1px!important; padding: 0!important; overflow: hidden!important; clip: rect(0 0 0 0)!important; clip-path: inset(50%)!important; white-space: nowrap!important; }
 .deploy-target { display: block; padding: 16px; }
 .repeat-row-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
 .repeat-row-heading .remove-row { min-height: 36px; }

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- In the blog post editor, each code block has its own copy button inside the block. Before, the buttons of all code blocks were on top of each other over the toolbar, so a click always copied the last block. The button shows one icon, and a check mark after a click.
+
 ## v1.0.43 — 2026-12-31
 
 ### Added

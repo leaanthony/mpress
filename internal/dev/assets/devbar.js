@@ -2373,9 +2373,20 @@
           if (!code.trim()) return;
           try {
             await navigator.clipboard.writeText(code.trimEnd());
-            const original = button.textContent;
-            button.textContent = 'Copied';
-            setTimeout(() => { button.textContent = original; }, 1200);
+            const defaultLabel = button.dataset.copyLabel || button.getAttribute('aria-label') || 'Copy';
+            const copiedLabel = button.dataset.copiedLabel || 'Copied';
+            const status = button.querySelector('[data-copy-status]');
+            clearTimeout(button._mpressCopyTimer);
+            button.classList.add('is-copied');
+            button.setAttribute('aria-label', copiedLabel);
+            button.setAttribute('title', copiedLabel);
+            if (status) status.textContent = copiedLabel;
+            button._mpressCopyTimer = setTimeout(() => {
+              button.classList.remove('is-copied');
+              button.setAttribute('aria-label', defaultLabel);
+              button.setAttribute('title', defaultLabel);
+              if (status) status.textContent = defaultLabel;
+            }, 3000);
           } catch { toast('Could not copy the code', true); }
         };
         const renderRichTextEditor = async () => {
@@ -2518,28 +2529,7 @@
                 result = await request();
               }
               preview.innerHTML = result.html || '<p class="empty-repeat">The post body is empty.</p>';
-              preview.querySelectorAll('.mpress-copy').forEach(button => button.addEventListener('click', async () => {
-                const container = button.closest('.mpress-terminal, .mpress-codeframe');
-                const code = container?.querySelector('pre')?.dataset.commands || container?.querySelector('code')?.textContent || '';
-                if (!code.trim()) return;
-                try {
-                  await navigator.clipboard.writeText(code.trimEnd());
-                  const defaultLabel = button.dataset.copyLabel || button.getAttribute('aria-label') || 'Copy';
-                  const copiedLabel = button.dataset.copiedLabel || 'Copied';
-                  const status = button.querySelector('[data-copy-status]');
-                  clearTimeout(button._mpressCopyTimer);
-                  button.classList.add('is-copied');
-                  button.setAttribute('aria-label', copiedLabel);
-                  button.setAttribute('title', copiedLabel);
-                  if (status) status.textContent = copiedLabel;
-                  button._mpressCopyTimer = setTimeout(() => {
-                    button.classList.remove('is-copied');
-                    button.setAttribute('aria-label', defaultLabel);
-                    button.setAttribute('title', defaultLabel);
-                    if (status) status.textContent = defaultLabel;
-                  }, 3000);
-                } catch { toast('Could not copy the code', true); }
-              }));
+              preview.querySelectorAll('.mpress-copy').forEach(button => button.addEventListener('click', () => copyRenderedCode(button)));
             } catch (error) { preview.innerHTML = `<p class="empty-repeat error-copy">Preview is temporarily unavailable. Choose Preview to try again.</p>`; }
           }
           if (selected === 'write') await renderRichTextEditor();
