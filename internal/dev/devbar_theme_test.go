@@ -1,6 +1,7 @@
 package dev
 
 import (
+	"fmt"
 	"math"
 	"regexp"
 	"slices"
@@ -15,6 +16,8 @@ var (
 	colourProperty = regexp.MustCompile(`^(?:background(?:-color|-image)?|color)$`)
 	devbarToken    = regexp.MustCompile(`(--mp-[a-z0-9-]+)\s*:\s*([^;]+);`)
 	accentFill     = regexp.MustCompile(`--mp-accent-fill: color\(from var\(--mp-accent\) xyz calc\(x \* min\(1, ([0-9.]+) / y\)\) min\(y, ([0-9.]+)\) calc\(z \* min\(1, ([0-9.]+) / y\)\)\);`)
+	accentText     = regexp.MustCompile(`--mp-accent-text: ([^;]+);`)
+	accentShare    = regexp.MustCompile(`^color-mix\(in srgb, var\(--mp-accent\) ([0-9.]+)%, var\(--mp-text\)\)$`)
 )
 
 // The light theme gives development mode dark text. A rule that sets its own dark
@@ -129,6 +132,49 @@ func TestDevelopmentStylesCanBeReadWithEveryAccentColour(t *testing.T) {
 		}
 		if contrast := 1.05 / (limit + .05); contrast < 4.5 {
 			t.Errorf("white text on --mp-accent-fill can have a contrast of %.2f, less than 4.5", contrast)
+		}
+	}
+}
+
+// A project can set the colours of development mode in its own styles, for example to keep it
+// dark on a light site. Text in the accent colour has to fit those colours, not the colours of
+// the site.
+func TestAccentTextFollowsTheColoursOfDevelopmentMode(t *testing.T) {
+	definitions := accentText.FindAllStringSubmatch(devbarCSS, -1)
+	if len(definitions) == 0 {
+		t.Fatal("devbar.css does not define --mp-accent-text")
+	}
+	for _, definition := range definitions {
+		share := accentShare.FindStringSubmatch(definition[1])
+		if share == nil {
+			t.Errorf("--mp-accent-text is still %q when a project sets --mp-accent and --mp-text", definition[1])
+			continue
+		}
+		percent, err := strconv.ParseFloat(share[1], 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The most difficult accent colour is white in the light theme and black in the dark theme.
+		for _, theme := range []struct {
+			name        string
+			accent      float64
+			text        [3]float64
+			backgrounds []string
+		}{
+			{"light", 255, [3]float64{23, 26, 33}, []string{"#ffffff", "#f7f8fa", "#eef1f5"}},
+			{"dark", 0, [3]float64{238, 243, 250}, []string{"#0b111b", "#111a27", "#172231"}},
+		} {
+			mixed := theme.text
+			for index := range mixed {
+				mixed[index] += (theme.accent - mixed[index]) * percent / 100
+			}
+			text := relativeLuminance(t, fmt.Sprintf("rgb(%f, %f, %f)", mixed[0], mixed[1], mixed[2]))
+			for _, colour := range theme.backgrounds {
+				background := relativeLuminance(t, colour)
+				if contrast := (max(text, background) + .05) / (min(text, background) + .05); contrast < 4.5 {
+					t.Errorf("in the %s theme, --mp-accent-text can have a contrast of %.2f on %s, less than 4.5", theme.name, contrast, colour)
+				}
+			}
 		}
 	}
 }
